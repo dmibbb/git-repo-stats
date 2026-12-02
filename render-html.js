@@ -1327,8 +1327,10 @@ function renderReleasesHTML(releases) {
         : rel.lastDate || rel.date || '';
     const dateHtml = rangeStr ? `<span class="day-weekday">(${rangeStr})</span>` : '';
 
-    // Take the first tag by ID (rel.name may contain a few comma-separated tags)
-    const primaryTag = rel.isUnreleased ? 'unreleased' : rel.name.split(',')[0].trim();
+    // Take the first tag by ID (rel.name may contain multiple tags joined by ', ')
+    const primaryTag = rel.isUnreleased
+      ? 'unreleased'
+      : rel.primaryTag || rel.name.split(', ')[0].trim();
     const releaseId = makeReleaseId(primaryTag, rel.date);
 
     const authorsSummary = formatAuthorsSummary(rel.commits);

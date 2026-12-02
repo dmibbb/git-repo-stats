@@ -360,17 +360,28 @@ describe('Edge cases', () => {
     assert.ok(html.includes('very/long/path'));
   });
 
-  test('handles special characters in tags', () => {
+  test('handles special characters in tags and keeps timeline/card release IDs in sync', () => {
     const commits = [
       makeCommit({
-        tags: ['v1.0.0-beta.1+build.123', 'release/2026.11.20'],
+        date: '2026-11-20',
+        tags: ['v1.0,rc1', 'v1.0.0-beta.1+build.123', 'release/2026.11.20'],
       }),
     ];
     const groupedByDate = groupCommitsByDate(commits);
     const tagsList = extractTagsList(groupedByDate);
-    const html = renderChangelogHTML(groupedByDate, tagsList);
-    assert.ok(html.includes('v1.0.0-beta.1+build.123'));
-    assert.ok(html.includes('release/2026.11.20'));
+    const releases = calculateReleases(groupedByDate);
+    const overviewHtml = renderOverviewHTML({
+      repoName: 'demo',
+      groupedByDate,
+      releases,
+      generatedAt: '2026-11-21',
+    });
+    const changelogHtml = renderChangelogHTML(groupedByDate, tagsList);
+
+    assert.ok(overviewHtml.includes('data-release-id="release-v1-0-rc1-2026-11-20"'));
+    assert.ok(overviewHtml.includes('id="release-v1-0-rc1-2026-11-20"'));
+    assert.ok(changelogHtml.includes('v1.0.0-beta.1+build.123'));
+    assert.ok(changelogHtml.includes('release/2026.11.20'));
   });
 });
 

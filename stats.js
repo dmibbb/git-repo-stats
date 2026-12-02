@@ -128,6 +128,7 @@ function calculateReleases(groupedByDate) {
 
       currentBucket = {
         name: commit.tags.join(', '),
+        primaryTag: commit.tags[0],
         isUnreleased: false,
         date: commit.date,
         commits: [],

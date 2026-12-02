@@ -76,8 +76,11 @@ repo-stats /path/to/target-repo
 - `repo-stats.css` & `repo-stats-client.js` — Inlined dashboard styles and interactive client logic
 - `lang-icons.js` — Inline 16×16 SVG language icons and extension aliases
 - `utils.js` — Shared formatting, date arithmetic, path normalization, and ignore rules
+- `scripts/generate-test-repo.js` — Helper CLI to generate synthetic Git repositories (`rich`, `edge-cases`, `empty`) for manual testing
 
 ### 🧪 Development & Testing
+
+Common development and testing commands:
 
 ```bash
 # Run native Node.js test suite (no external test runner required)
@@ -85,6 +88,20 @@ npm test
 
 # Run ESLint
 npm run lint
+
+# Run ESLint and tests
+npm run fulltest
+```
+
+Playing with a synthetic test data:
+
+```bash
+# Generate a synthetic test repository and open the dashboard
+node scripts/generate-test-repo.js --preset=rich --run          # default preset
+node scripts/generate-test-repo.js --preset=edge-cases --run
+
+# Check empty repo
+node scripts/generate-test-repo.js --preset=empty --run
 ```
 
 ### 📷 Demo & Screenshots
