@@ -149,6 +149,10 @@ describe('render-html', () => {
     });
     assert.match(html, /<svg class="churn-svg"/);
     assert.match(html, /class="heatmap-dropdown"/);
+    assert.match(
+      html,
+      /class="heatmap-period-note" data-heatmap-note>Last 365 days \(\d{4}-\d{2}-\d{2} — \d{4}-\d{2}-\d{2}\)/,
+    );
     assert.match(html, /data-release-id="release-v1-0-0"|data-release-id="release-/);
     assert.match(html, /data-time="12:00:00"/);
     assert.match(html, /class="heatmap-cell l1 heatmap-cell--release"/);

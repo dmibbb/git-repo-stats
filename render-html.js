@@ -802,6 +802,9 @@ function renderHeatmapHTML(groupedByDate) {
   const today = getTodayLocalDate();
   const start365 = new Date(today);
   start365.setUTCDate(start365.getUTCDate() - 364);
+  const asOfStr = today.toISOString().slice(0, 10);
+  const start365Str = start365.toISOString().slice(0, 10);
+  const defaultNote = `Last 365 days (${start365Str} — ${asOfStr})`;
 
   // Collect distinct years that have commits (newest first)
   const years = Array.from(new Set(Object.keys(groupedByDate).map((d) => d.slice(0, 4)))).sort(
@@ -809,11 +812,11 @@ function renderHeatmapHTML(groupedByDate) {
   );
 
   const menuItemsHtml = [
-    `<button type="button" class="heatmap-option active" role="option" aria-selected="true" data-value="last-365">Last 365 days</option>`,
-    ...years.map(
-      (y) =>
-        `<button type="button" class="heatmap-option" role="option" aria-selected="false" data-value="${y}">${y}</option>`,
-    ),
+    `<button type="button" class="heatmap-option active" role="option" aria-selected="true" data-value="last-365" data-note="${defaultNote}" title="${defaultNote}">Last 365 days</button>`,
+    ...years.map((y) => {
+      const yearNote = `Calendar year ${y}`;
+      return `<button type="button" class="heatmap-option" role="option" aria-selected="false" data-value="${y}" data-note="${yearNote}">${y}</button>`;
+    }),
   ].join('\n');
 
   let viewsHtml = buildHeatmapViewHTML(groupedByDate, start365, today, 'last-365', true);
@@ -839,16 +842,19 @@ function renderHeatmapHTML(groupedByDate) {
     </div>
     <div class="heatmap-container">
       ${viewsHtml}
-      <div class="heatmap-legend">
-        <span class="heatmap-legend-release"><span class="swatch heatmap-cell--release" style="background: color-mix(in srgb, var(--added) 70%, var(--bg-soft))"></span> Release</span>
-        <span class="meta-sep">|</span>
-        <span>Less</span>
-        <div class="swatch" style="background: var(--bg-soft)"></div>
-        <div class="swatch" style="background: color-mix(in srgb, var(--added) 30%, var(--bg-soft))"></div>
-        <div class="swatch" style="background: color-mix(in srgb, var(--added) 55%, var(--bg-soft))"></div>
-        <div class="swatch" style="background: color-mix(in srgb, var(--added) 80%, var(--bg-soft))"></div>
-        <div class="swatch" style="background: var(--added)"></div>
-        <span>More</span>
+      <div class="heatmap-footer">
+        <span class="heatmap-period-note" data-heatmap-note>${defaultNote}</span>
+        <div class="heatmap-legend">
+          <span class="heatmap-legend-release"><span class="swatch heatmap-cell--release" style="background: color-mix(in srgb, var(--added) 70%, var(--bg-soft))"></span> Release</span>
+          <span class="meta-sep">|</span>
+          <span>Less</span>
+          <div class="swatch" style="background: var(--bg-soft)"></div>
+          <div class="swatch" style="background: color-mix(in srgb, var(--added) 30%, var(--bg-soft))"></div>
+          <div class="swatch" style="background: color-mix(in srgb, var(--added) 55%, var(--bg-soft))"></div>
+          <div class="swatch" style="background: color-mix(in srgb, var(--added) 80%, var(--bg-soft))"></div>
+          <div class="swatch" style="background: var(--added)"></div>
+          <span>More</span>
+        </div>
       </div>
     </div>
   </div>`;

@@ -449,6 +449,7 @@
     const trigger = dropdown?.querySelector('.heatmap-select');
     const label = dropdown?.querySelector('.heatmap-select-label');
     const card = dropdown?.closest('[data-heatmap-card]');
+    const noteEl = card?.querySelector('[data-heatmap-note]');
     if (!dropdown || !trigger || !card) return;
 
     const closeMenu = () => {
@@ -466,6 +467,7 @@
       opt.addEventListener('click', () => {
         const targetView = opt.getAttribute('data-value');
         if (label) label.textContent = opt.textContent.trim();
+        if (noteEl) noteEl.textContent = opt.getAttribute('data-note') || '';
 
         dropdown.querySelectorAll('.heatmap-option').forEach((btn) => {
           const isSelected = btn === opt;
