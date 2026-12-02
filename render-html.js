@@ -701,6 +701,7 @@ function buildHeatmapViewHTML(groupedByDate, startDate, endDate, viewKey, isActi
     const commitsCount = dayEntry?.commits.length || 0;
     const insertions = dayEntry?.totalInsertions || 0;
     const deletions = dayEntry?.totalDeletions || 0;
+    const tags = dayEntry ? Array.from(new Set(dayEntry.commits.flatMap((c) => c.tags || []))) : [];
     const inRange = cursor >= startDate && cursor <= endDate;
     days.push({
       date: new Date(cursor),
@@ -708,6 +709,7 @@ function buildHeatmapViewHTML(groupedByDate, startDate, endDate, viewKey, isActi
       commitsCount,
       insertions,
       deletions,
+      tags,
       inRange,
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -771,13 +773,16 @@ function buildHeatmapViewHTML(groupedByDate, startDate, endDate, viewKey, isActi
 
       const level = getLevel(day.commitsCount);
       const hasCommits = day.commitsCount > 0;
+      const hasRelease = day.tags && day.tags.length > 0;
+      const releaseClass = hasRelease ? ' heatmap-cell--release' : '';
+      const releaseLabel = hasRelease ? ` · 🏷️ ${day.tags.join(', ')}` : '';
       const title = !hasCommits
         ? `No commits on ${day.dateStr}`
-        : `${pluralize(day.commitsCount, 'commit')} (+${formatNumber(day.insertions)} / -${formatNumber(day.deletions)}) on ${day.dateStr} (click to view)`;
+        : `${pluralize(day.commitsCount, 'commit')} (+${formatNumber(day.insertions)} / -${formatNumber(day.deletions)})${releaseLabel} on ${day.dateStr} (click to view)`;
       const activeAttrs = hasCommits
-        ? ` data-date="${day.dateStr}" data-active="true" role="button" tabindex="0" aria-label="${title}"`
+        ? ` data-date="${day.dateStr}" data-active="true" role="button" tabindex="0" aria-label="${escapeHtml(title)}"`
         : '';
-      html += `<div class="heatmap-cell ${level}"${activeAttrs} style="grid-column: ${weekIndex + 2}; grid-row: ${dayIndex + 1}" title="${title}"></div>\n`;
+      html += `<div class="heatmap-cell ${level}${releaseClass}"${activeAttrs} style="grid-column: ${weekIndex + 2}; grid-row: ${dayIndex + 1}" title="${escapeHtml(title)}"></div>\n`;
     });
   });
 
@@ -835,6 +840,8 @@ function renderHeatmapHTML(groupedByDate) {
     <div class="heatmap-container">
       ${viewsHtml}
       <div class="heatmap-legend">
+        <span class="heatmap-legend-release"><span class="swatch heatmap-cell--release" style="background: color-mix(in srgb, var(--added) 70%, var(--bg-soft))"></span> Release</span>
+        <span class="meta-sep">|</span>
         <span>Less</span>
         <div class="swatch" style="background: var(--bg-soft)"></div>
         <div class="swatch" style="background: color-mix(in srgb, var(--added) 30%, var(--bg-soft))"></div>

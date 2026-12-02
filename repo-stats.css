@@ -880,6 +880,7 @@ em {
 }
 
 .heatmap-cell {
+  position: relative;
   aspect-ratio: 1;
   border-radius: 2px;
   background: var(--bg-soft);
@@ -889,6 +890,7 @@ em {
 }
 
 .heatmap-cell:hover {
+  z-index: 3;
   transform: scale(1.2);
   border-color: var(--accent);
 }
@@ -903,6 +905,27 @@ em {
 
 .heatmap-cell.l4 { background: var(--added); }
 
+.heatmap-cell--release {
+  z-index: 2;
+}
+
+.heatmap-cell--release:hover {
+  box-shadow: 0 0 0 2px var(--release);
+}
+
+.heatmap-cell--release::after {
+  content: '';
+  position: absolute;
+  top: -2.5px;
+  right: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--release);
+  box-shadow: 0 0 0 1.5px var(--bg);
+  pointer-events: none;
+}
+
 .heatmap-legend {
   display: flex;
   align-items: center;
@@ -913,7 +936,14 @@ em {
   justify-content: flex-end;
 }
 
+.heatmap-legend-release {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .heatmap-legend .swatch {
+  position: relative;
   width: 12px;
   height: 12px;
   border-radius: 2px;

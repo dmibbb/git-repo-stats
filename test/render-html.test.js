@@ -151,7 +151,11 @@ describe('render-html', () => {
     assert.match(html, /class="heatmap-dropdown"/);
     assert.match(html, /data-release-id="release-v1-0-0"|data-release-id="release-/);
     assert.match(html, /data-time="12:00:00"/);
-    assert.match(html, /title="1 commit \(\+10 \/ -2\) on 2026-11-20 \(click to view\)"/);
+    assert.match(html, /class="heatmap-cell l1 heatmap-cell--release"/);
+    assert.match(
+      html,
+      /title="1 commit \(\+10 \/ -2\) · 🏷️ v1\.0\.0 on 2026-11-20 \(click to view\)"/,
+    );
   });
 
   test('handles null/empty data gracefully', () => {

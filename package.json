@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node git-repo-stats.js",
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "node --test",
+    "fulltest": "eslint . && node --test"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
