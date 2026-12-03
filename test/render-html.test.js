@@ -262,6 +262,14 @@ describe('renderFileLinkHTML', () => {
       '<code>old.js =&gt; <a href="new.js" class="file-link" target="_blank" rel="noopener noreferrer" title="Open file in new tab">new.js</a></code>',
     );
   });
+
+  test('prepends repoLinkPrefix to regular and renamed file links', () => {
+    assert.match(renderFileLinkHTML('src/index.js', false, '../'), /href="\.\.\/src\/index\.js"/);
+    assert.match(
+      renderFileLinkHTML('src/{old => new}.js', true, '../../'),
+      /href="\.\.\/\.\.\/src\/new\.js"/,
+    );
+  });
 });
 
 describe('renderKPICard', () => {

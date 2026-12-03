@@ -244,6 +244,8 @@ describe('main() end-to-end integration', () => {
       assert.ok(html.includes('feat: initial commit'));
       assert.ok(md.includes('feat: initial commit'));
       assert.ok(md.includes('v1.0.0'));
+      assert.ok(html.includes('href="../index.js"'));
+      assert.ok(md.includes('[index.js](../index.js)'));
     } finally {
       process.argv = origArgv;
       console.log = origLog;

@@ -24,25 +24,29 @@ function wrapInlineCode(str) {
 /**
  * Renders a Markdown link to a file: [name](url-encoded-path).
  */
-function renderFileLink(filename, isRename = filename.includes(' => ')) {
+function renderFileLink(filename, isRename = filename.includes(' => '), repoLinkPrefix = '') {
   if (isRename) {
     return escapePipe(wrapInlineCode(filename));
   }
 
   const escaped = escapePipe(filename);
-  const encoded = filename.split('/').map(encodeURIComponent).join('/');
+  const encoded = `${repoLinkPrefix}${filename.split('/').map(encodeURIComponent).join('/')}`;
   return `[${escaped}](${encoded})`;
 }
 
 /**
  * Renders the "Changed files" cell for a commit row.
  */
-function renderFilesCell(files, ignoredFiles, fileDeltas) {
+function renderFilesCell(files, ignoredFiles, fileDeltas, repoLinkPrefix = '') {
   if (files.length === 0) return '_no changes_';
 
   const renderFile = (f) => {
     const delta = fileDeltas?.get(f);
-    const link = renderFileLink(f, delta ? delta.status === 'R' : f.includes(' => '));
+    const link = renderFileLink(
+      f,
+      delta ? delta.status === 'R' : f.includes(' => '),
+      repoLinkPrefix,
+    );
     let deltaStr = '';
     let statusStr = '';
 
@@ -105,7 +109,7 @@ function renderDeltaCell(commit) {
 /**
  * Renders one day section as a collapsible <details> block (collapsed by default).
  */
-function renderDaySection(date, dayData) {
+function renderDaySection(date, dayData, repoLinkPrefix = '') {
   const fmt = formatNumber;
   const commitsCount = dayData.commits.length;
   const uniqueFilesCount = dayData.uniqueFiles.size;
@@ -125,6 +129,7 @@ function renderDaySection(date, dayData) {
       commit.files,
       commit.ignoredFiles,
       commit.fileDeltas,
+      repoLinkPrefix,
     )} | ${renderDeltaCell(commit)} |\n`;
   });
 
@@ -438,13 +443,13 @@ function renderReleases(releases) {
 /**
  * Renders the full changelog section.
  */
-function renderChangelog(groupedByDate) {
+function renderChangelog(groupedByDate, repoLinkPrefix = '') {
   let md = '## 📝 Changelog Details\n\n';
   md += '> \\* — file is excluded from statistics (lock files, dist, minified, etc.)\n\n';
 
   const sortedDates = Object.keys(groupedByDate).sort((a, b) => b.localeCompare(a));
   sortedDates.forEach((date) => {
-    md += renderDaySection(date, groupedByDate[date]);
+    md += renderDaySection(date, groupedByDate[date], repoLinkPrefix);
   });
   return md;
 }

@@ -111,6 +111,12 @@ describe('render-md', () => {
       ),
     );
   });
+
+  test('prepends repoLinkPrefix to file links in changelog', () => {
+    const grouped = groupCommitsByDate([makeCommit({ files: ['src/app.js'] })]);
+    const md = renderChangelog(grouped, '../');
+    assert.ok(md.includes('[src/app.js](../src/app.js)'));
+  });
 });
 
 describe('render-changelog', () => {

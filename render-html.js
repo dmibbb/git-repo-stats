@@ -72,8 +72,9 @@ function loadClientJS() {
  * For renamed files (`old => new` or `prefix{old => new}suffix`), keeps the old part as text
  * and renders the new destination segment as a clickable link pointing to the normalized new path.
  */
-function renderFileLinkHTML(filename, isRename = filename.includes(' => ')) {
-  const buildHref = (targetPath) => targetPath.split('/').map(encodeURIComponent).join('/');
+function renderFileLinkHTML(filename, isRename = filename.includes(' => '), repoLinkPrefix = '') {
+  const buildHref = (targetPath) =>
+    `${repoLinkPrefix}${targetPath.split('/').map(encodeURIComponent).join('/')}`;
   const linkAttrs =
     'class="file-link" target="_blank" rel="noopener noreferrer" title="Open file in new tab"';
 
@@ -162,12 +163,16 @@ ${clientJS}
 /**
  * Renders the "Changed files" cell.
  */
-function renderFilesCellHTML(files, ignoredFiles, fileDeltas) {
+function renderFilesCellHTML(files, ignoredFiles, fileDeltas, repoLinkPrefix = '') {
   if (files.length === 0) return '<em>no changes</em>';
 
   const renderFile = (f) => {
     const delta = fileDeltas?.get(f);
-    const link = renderFileLinkHTML(f, delta ? delta.status === 'R' : f.includes(' => '));
+    const link = renderFileLinkHTML(
+      f,
+      delta ? delta.status === 'R' : f.includes(' => '),
+      repoLinkPrefix,
+    );
     let deltaHtml = '';
     let statusHtml = '';
 
@@ -258,7 +263,7 @@ function renderDeltaCellHTML(commit) {
 /**
  * Renders one day section as a table.
  */
-function renderDaySectionHTML(date, dayData, isOpen = true) {
+function renderDaySectionHTML(date, dayData, isOpen = true, repoLinkPrefix = '') {
   const fmt = formatNumber;
   const commitsCount = dayData.commits.length;
   const uniqueFilesCount = dayData.uniqueFiles.size;
@@ -313,7 +318,7 @@ function renderDaySectionHTML(date, dayData, isOpen = true) {
         ? ` data-files="${escapeHtml(commit.trackedFiles.join('\n'))}"`
         : '';
 
-    html += `<tr id="${makeCommitRowId(date, index)}" class="${rowClass}"${filesAttr}><td><div class="commit-subject">${escapeHtml(commit.subject)}</div>${timeHtml}${authorHtml}${tagsHtml}</td><td>${renderFilesCellHTML(commit.files, commit.ignoredFiles, commit.fileDeltas)}</td><td class="delta-cell">${renderDeltaCellHTML(commit)}</td></tr>\n`;
+    html += `<tr id="${makeCommitRowId(date, index)}" class="${rowClass}"${filesAttr}><td><div class="commit-subject">${escapeHtml(commit.subject)}</div>${timeHtml}${authorHtml}${tagsHtml}</td><td>${renderFilesCellHTML(commit.files, commit.ignoredFiles, commit.fileDeltas, repoLinkPrefix)}</td><td class="delta-cell">${renderDeltaCellHTML(commit)}</td></tr>\n`;
   });
 
   html += '</tbody>\n</table>\n</details>\n';
@@ -1396,14 +1401,19 @@ function renderTagsBarHTML(tagsList) {
 /**
  * Renders the full changelog section.
  */
-function renderChangelogHTML(groupedByDate, tagsList = []) {
+function renderChangelogHTML(groupedByDate, tagsList = [], repoLinkPrefix = '') {
   let html = '<div id="sec-changelog" class="section-title">📝 Changelog Details</div>\n';
   html += renderTagsBarHTML(tagsList);
   html += renderSearchBarHTML();
 
   const sortedDates = Object.keys(groupedByDate).sort((a, b) => b.localeCompare(a));
   sortedDates.forEach((date, index) => {
-    html += renderDaySectionHTML(date, groupedByDate[date], index < OPEN_DAYS_COUNT);
+    html += renderDaySectionHTML(
+      date,
+      groupedByDate[date],
+      index < OPEN_DAYS_COUNT,
+      repoLinkPrefix,
+    );
   });
 
   return html;

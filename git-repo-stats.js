@@ -35,6 +35,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const {
   getRepoName,
@@ -303,10 +304,24 @@ function collectStatistics(commits, repoPath, args = {}) {
   };
 }
 
+/**
+ * Computes a URL-safe prefix from `outputDir` to `repoPath` for file links.
+ * Returns '' when outputDir === repoPath, '../' when nested, or a file:// URL across Windows drives.
+ */
+function getRepoLinkPrefix(outputDir, repoPath) {
+  const rel = path.relative(outputDir, repoPath);
+  if (!rel) return '';
+  if (path.isAbsolute(rel)) {
+    return `${pathToFileURL(repoPath).href.replace(/\/$/, '')}/`;
+  }
+  return `${rel.split(path.sep).join('/')}/`;
+}
+
 function generateOutputs(args, repoPath, data, repoName) {
   const mode = getGenerationMode(args);
   const outputDir = resolveOutputDir(args.out, repoPath);
   const generatedAt = formatGeneratedAt();
+  const repoLinkPrefix = getRepoLinkPrefix(outputDir, repoPath);
 
   if (fs.existsSync(outputDir)) {
     if (!fs.statSync(outputDir).isDirectory()) {
@@ -316,12 +331,12 @@ function generateOutputs(args, repoPath, data, repoName) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
 
-  if (mode.md) generateMarkdown(outputDir, data, args, repoName, generatedAt);
+  if (mode.md) generateMarkdown(outputDir, data, args, repoName, generatedAt, repoLinkPrefix);
   if (mode.changelog) generateChangelogFile(outputDir, data, generatedAt);
-  if (mode.html) generateHtml(outputDir, data, args, repoName, generatedAt);
+  if (mode.html) generateHtml(outputDir, data, args, repoName, generatedAt, repoLinkPrefix);
 }
 
-function generateMarkdown(outputDir, data, args, repoName, generatedAt) {
+function generateMarkdown(outputDir, data, args, repoName, generatedAt, repoLinkPrefix) {
   startStep('📝 Rendering and saving Markdown report...');
   const {
     stats,
@@ -360,7 +375,7 @@ function generateMarkdown(outputDir, data, args, repoName, generatedAt) {
     },
   );
   md += renderReleases(data.releases);
-  md += renderChangelog(groupedByDate);
+  md += renderChangelog(groupedByDate, repoLinkPrefix);
   md += renderFooter(generatedAt);
 
   const mdPath = path.join(outputDir, config.files.mdFile);
@@ -377,7 +392,7 @@ function generateChangelogFile(outputDir, data, generatedAt) {
   endStep(`→ ${changelogPath} (${formatBytes(Buffer.byteLength(changelogMd, 'utf-8'))})`);
 }
 
-function generateHtml(outputDir, data, args, repoName, generatedAt) {
+function generateHtml(outputDir, data, args, repoName, generatedAt, repoLinkPrefix) {
   startStep('🎨 Rendering and saving HTML dashboard...');
   const {
     stats,
@@ -417,7 +432,7 @@ function generateHtml(outputDir, data, args, repoName, generatedAt) {
     generatedAt,
     args,
   });
-  htmlContent += renderChangelogHTML(groupedByDate, tagsList);
+  htmlContent += renderChangelogHTML(groupedByDate, tagsList, repoLinkPrefix);
 
   const fullHTML = wrapInHTMLTemplate(
     htmlContent,
