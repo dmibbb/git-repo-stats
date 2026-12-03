@@ -139,12 +139,12 @@ ${css}
   <ul class="toc-list">
     <li><a href="#sec-tech" class="toc-link" data-target="sec-tech">🗃️ Files & Tech Stack</a></li>
     <li><a href="#sec-records" class="toc-link" data-target="sec-records">🏆 Records</a></li>
-    <li><a href="#sec-patterns" class="toc-link" data-target="sec-patterns">📅 Activity Patterns</a></li>
-    <li><a href="#sec-hygiene" class="toc-link" data-target="sec-hygiene">🩺 Code Hygiene</a></li>
+    <li><a href="#sec-hygiene" class="toc-link" data-target="sec-hygiene">🧼 Code Hygiene</a></li>
+    <li><a href="#sec-patterns" class="toc-link" data-target="sec-patterns">📈 Activity Patterns</a></li>
     <li><a href="#sec-contribution" class="toc-link" data-target="sec-contribution">👥 Contribution</a></li>
     <li><a href="#sec-timeline" class="toc-link" data-target="sec-timeline">📉 Code Timeline</a></li>
     <li><a href="#sec-releases" class="toc-link" data-target="sec-releases">🏷️ Releases & Tags</a></li>
-    <li><a href="#sec-changelog" class="toc-link" data-target="sec-changelog">📝 Changelog Details</a></li>
+    <li><a href="#sec-changelog" class="toc-link" data-target="sec-changelog">📜 Changelog Details</a></li>
   </ul>
 </nav>
 <div class="dashboard-container">
@@ -396,11 +396,11 @@ function renderVolumeBanner(stats, fmt) {
       <div class="value neutral">${fmt(stats.totalCommits)}</div>
     </div>
     <div class="volume-item">
-      <div class="label">📈 Insertions</div>
+      <div class="label">🔺 Insertions</div>
       <div class="value positive">+${fmt(stats.totalInsertions)}</div>
     </div>
     <div class="volume-item">
-      <div class="label">📉 Deletions</div>
+      <div class="label">🔻 Deletions</div>
       <div class="value negative">-${fmt(stats.totalDeletions)}</div>
     </div>
     <div class="volume-item">
@@ -601,9 +601,9 @@ function renderTabbedTechStackCard(techStackByFiles, techStackByLines) {
   return `<div class="card" data-tab-card>
     <div class="card-header">
       <span class="card-title">🧰 Tech stack</span>
-      <div class="card-tabs" role="tablist">
+       <div class="card-tabs" role="tablist">
         <button type="button" class="card-tab active" role="tab" aria-selected="true" data-tab="by-files" title="Top ${TOP_EXTENSIONS_COUNT} extensions by number of file touches">📄 By Files</button>
-        <button type="button" class="card-tab" role="tab" aria-selected="false" data-tab="by-lines" title="Top ${TOP_EXTENSIONS_COUNT} extensions by lines changed (insertions + deletions)">📏 By Lines</button>
+        <button type="button" class="card-tab" role="tab" aria-selected="false" data-tab="by-lines" title="Top ${TOP_EXTENSIONS_COUNT} extensions by lines changed (insertions + deletions)">🔢 By Lines</button>
       </div>
     </div>
     <div class="tab-panel active" data-panel="by-files">${renderTechStackListHTML(techStackByFiles)}</div>
@@ -676,7 +676,7 @@ function renderFileLifecycleCard(lifecycle) {
     <div class="card-header">
       <span class="card-title">♻️ File lifecycle</span>
       <div class="card-tabs" role="tablist">
-        <button type="button" class="card-tab active" role="tab" aria-selected="true" data-tab="all" title="All tracked file operations">📦 All</button>
+        <button type="button" class="card-tab active" role="tab" aria-selected="true" data-tab="all" title="All tracked file operations">📁 All</button>
         <button type="button" class="card-tab" role="tab" aria-selected="false" data-tab="text" title="Text file operations only">📝 Text</button>
         <button type="button" class="card-tab" role="tab" aria-selected="false" data-tab="binary" title="Binary file operations only">🖼️ Binary</button>
       </div>
@@ -1153,7 +1153,7 @@ function renderCodeHygieneHTML(hygiene) {
   if (!hygiene) return '';
 
   const fmt = formatNumber;
-  let html = `<div id="sec-hygiene" class="section-title">🩺 Code Hygiene</div>\n`;
+  let html = `<div id="sec-hygiene" class="section-title">🧼 Code Hygiene</div>\n`;
 
   // Row 1: 4 KPI cards
   html += `<div class="grid grid-4">\n`;
@@ -1179,7 +1179,7 @@ function renderCodeHygieneHTML(hygiene) {
     'Oversized commits exceeding 500 changed lines',
   );
   html += renderKPICard(
-    '🧪',
+    '🔬',
     'Test coverage ratio',
     `${hygiene.testSharePercent}%`,
     hygiene.testChurn > 0
@@ -1224,7 +1224,7 @@ function renderCodeHygieneHTML(hygiene) {
   ];
   const prodTestFooter = `<div class="card-sub-footer">Commits touching tests: <strong>${fmt(hygiene.commitsWithTests)} / ${fmt(hygiene.scopedCommitsCount)}</strong> (${hygiene.testCommitsPercent}%)</div>`;
 
-  let prodTestCard = `<div class="card"><div class="card-header"><span class="card-title">Prod vs Test churn</span><span class="card-icon">🧬</span></div><ul class="histogram-list">\n`;
+  let prodTestCard = `<div class="card"><div class="card-header"><span class="card-title">Prod vs Test churn</span><span class="card-icon">🧪</span></div><ul class="histogram-list">\n`;
   for (const r of prodTestRows) {
     prodTestCard += `<li class="bar-row" title="${r.label}: ${pluralize(r.lines, 'line')} (${r.percent}%)">
       <span class="bar-label bar-label--wide">${r.label}</span>
@@ -1315,7 +1315,7 @@ function renderOverviewHTML({
     largestCommit ? largestCommit.subject : '',
   );
   html += renderKPICard(
-    '🚚',
+    '📑',
     'Widest commit',
     widestCommit ? pluralize(widestCommit.filesCount, 'file') : 'N/A',
     widestCommit
@@ -1327,8 +1327,11 @@ function renderOverviewHTML({
   );
   html += `</div>`;
 
-  // 5. Section: Activity Patterns (4 KPI cards + 3 Histograms)
-  html += `<div id="sec-patterns" class="section-title">📅 Activity Patterns</div>`;
+  // 5. Section: Code Hygiene (4 KPI cards + 3 Breakdown cards)
+  html += renderCodeHygieneHTML(codeHygiene);
+
+  // 6. Section: Activity Patterns (4 KPI cards + 3 Histograms)
+  html += `<div id="sec-patterns" class="section-title">📈 Activity Patterns</div>`;
   html += `<div class="grid grid-4">`;
   html += renderKPICard(
     '🎂',
@@ -1367,9 +1370,6 @@ function renderOverviewHTML({
   html += renderWeekdayHistogramHTML(weekdayCounts);
   html += renderMonthHistogramHTML(monthCounts);
   html += `</div>`;
-
-  // 6. Section: Code Hygiene (4 KPI cards + 3 Breakdown cards)
-  html += renderCodeHygieneHTML(codeHygiene);
 
   // 7. Section: Contribution (80% Heatmap + 20% Contributors)
   html += `<div id="sec-contribution" class="section-title">👥 Contribution</div>`;
@@ -1505,7 +1505,7 @@ function renderTagsBarHTML(tagsList) {
  * Renders the full changelog section.
  */
 function renderChangelogHTML(groupedByDate, tagsList = [], repoLinkPrefix = '') {
-  let html = '<div id="sec-changelog" class="section-title">📝 Changelog Details</div>\n';
+  let html = '<div id="sec-changelog" class="section-title">📜 Changelog Details</div>\n';
   html += renderTagsBarHTML(tagsList);
   html += renderSearchBarHTML();
 

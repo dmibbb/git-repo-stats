@@ -179,7 +179,7 @@ function renderLargestCommitLine(largest, fmt) {
  */
 function renderWidestCommitLine(widest) {
   if (!widest) return '';
-  return `* 🚚 **Widest commit:** ${widest.date} — ${escapePipe(wrapInlineCode(widest.subject))} (**${pluralize(widest.filesCount, 'file')}**)\n`;
+  return `* 📑 **Widest commit:** ${widest.date} — ${escapePipe(wrapInlineCode(widest.subject))} (**${pluralize(widest.filesCount, 'file')}**)\n`;
 }
 
 /**
@@ -214,7 +214,7 @@ function renderLegacyFilesLine(legacy) {
 function renderTechStackByLinesLine(stack) {
   if (!stack || stack.length === 0) return '';
 
-  let md = `* 📏 **Tech stack (by lines changed):**\n`;
+  let md = `* 🔢 **Tech stack (by lines changed):**\n`;
   stack.forEach((item) => {
     const extDisplay = item.ext === 'no-ext' ? '<no-ext>' : `.${item.ext}`;
     md += `  - \`${extDisplay}\` — **${item.percent}%** (${pluralize(item.churn, 'line')})\n`;
@@ -310,7 +310,7 @@ function renderWeekdayHistogram(weekdayCounts) {
 
   const maxCount = Math.max(...Object.values(weekdayCounts));
 
-  let md = `* 📊 **Activity by day of week:**\n`;
+  let md = `* 📅 **Activity by day of week:**\n`;
   for (const day of WEEKDAY_NAMES) {
     const count = weekdayCounts[day] || 0;
     const percent = ((count / total) * 100).toFixed(0);
@@ -347,12 +347,22 @@ function renderMonthHistogram(monthCounts) {
 function renderCodeHygieneLine(hygiene, fmt) {
   if (!hygiene) return '';
 
-  let md = `* 🩺 **Code hygiene:**\n`;
+  const sizeDistStr = hygiene.sizeBuckets
+    ? hygiene.sizeBuckets.map((b) => `${b.label}: ${b.percent}% (${fmt(b.count)})`).join(' · ')
+    : '';
+  const scopeDistStr = hygiene.scopeBuckets
+    ? hygiene.scopeBuckets.map((b) => `${b.label}: ${b.percent}% (${fmt(b.count)})`).join(' · ')
+    : '';
+
+  let md = `* 🧼 **Code hygiene:**\n`;
   md += `  - 🎯 **Commit size:** Median **${fmt(hygiene.medianChurn)}** · P90 **${fmt(hygiene.p90Churn)}** lines (avg ${fmt(hygiene.avgChurn)})\n`;
   md += `  - 🛡️ **Healthy review zone (≤ 400 LOC):** **${hygiene.healthyPercent}%** (${fmt(hygiene.healthyCount)} of ${fmt(hygiene.codeCommitsCount)} commits)\n`;
   md += `  - 🚨 **Slop alert (> 500 LOC):** **${pluralize(hygiene.slopCount, 'commit')}** (${hygiene.slopChurnShare}% of total churn)\n`;
-  md += `  - 🧬 **Prod vs Test churn:** **${hygiene.prodSharePercent}%** prod (${fmt(hygiene.prodChurn)}) / **${hygiene.testSharePercent}%** tests (${fmt(hygiene.testChurn)}) — tests touched in **${hygiene.testCommitsPercent}%** of commits\n`;
-  md += `  - 🧭 **Commit scope:** Median **${pluralize(hygiene.medianScope, 'file')}** · P90 **${pluralize(hygiene.p90Scope, 'file')}**\n`;
+  if (sizeDistStr) {
+    md += `  - 📊 **Size distribution:** ${sizeDistStr}\n`;
+  }
+  md += `  - 🧭 **Commit scope:** Median **${pluralize(hygiene.medianScope, 'file')}** · P90 **${pluralize(hygiene.p90Scope, 'file')}**${scopeDistStr ? ` (${scopeDistStr})` : ''}\n`;
+  md += `  - 🧪 **Prod vs Test churn:** **${hygiene.prodSharePercent}%** prod (${fmt(hygiene.prodChurn)}) / **${hygiene.testSharePercent}%** tests (${fmt(hygiene.testChurn)}) — tests touched in **${hygiene.testCommitsPercent}%** of commits\n`;
   return md;
 }
 
@@ -465,7 +475,7 @@ function renderReleases(releases) {
  * Renders the full changelog section.
  */
 function renderChangelog(groupedByDate, repoLinkPrefix = '') {
-  let md = '## 📝 Changelog Details\n\n';
+  let md = '## 📜 Changelog Details\n\n';
   md += '> \\* — file is excluded from statistics (lock files, dist, minified, etc.)\n\n';
 
   const sortedDates = Object.keys(groupedByDate).sort((a, b) => b.localeCompare(a));
