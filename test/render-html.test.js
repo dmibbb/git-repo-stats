@@ -17,6 +17,7 @@ const {
   calculateActivityByMonth,
   calculateActivityByTimeOfDay,
   calculateContributors,
+  calculateCodeHygiene,
 } = require('../stats');
 const {
   renderOverviewHTML,
@@ -50,6 +51,7 @@ function buildSampleData(overrides = {}) {
     monthCounts: calculateActivityByMonth(groupedByDate),
     timeOfDayStats: calculateActivityByTimeOfDay(groupedByDate),
     contributors: calculateContributors(groupedByDate),
+    codeHygiene: calculateCodeHygiene(groupedByDate),
   };
 }
 

@@ -16,6 +16,7 @@ const {
   calculateReleases,
   findChurnHotspotFiles,
   findLegacyFiles,
+  calculateCodeHygiene,
 } = require('../stats');
 const {
   renderOverview,
@@ -73,6 +74,7 @@ describe('render-md', () => {
           hotspotFiles: findChurnHotspotFiles(groupedByDate),
           legacyFiles: findLegacyFiles(groupedByDate),
           args: { since: '2026-01-01' },
+          codeHygiene: calculateCodeHygiene(groupedByDate),
         },
       ) +
       renderReleases(calculateReleases(groupedByDate)) +

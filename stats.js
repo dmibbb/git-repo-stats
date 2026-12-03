@@ -14,6 +14,175 @@ const {
   makeCommitRowId,
 } = require('./utils');
 
+const TEST_FILE_RE =
+  /(^|\/)(test|tests|__tests__|spec|specs)\/|\.(test|spec)\.[^.]+$|_(test|spec)\.[^.]+$/i;
+const HEALTHY_REVIEW_MAX_LINES = 400;
+const SLOP_ALERT_MIN_LINES = 500;
+
+/**
+ * Computes nearest-rank percentile (p in 0..100) from a sorted ascending numeric array.
+ */
+function getPercentile(sortedAsc, p) {
+  if (sortedAsc.length === 0) return 0;
+  const idx = Math.min(
+    sortedAsc.length - 1,
+    Math.max(0, Math.ceil((p / 100) * sortedAsc.length) - 1),
+  );
+  return sortedAsc[idx];
+}
+
+function summarizeCommitSizes(
+  churnSizes,
+  totalTextChurn,
+  healthyCount,
+  slopCount,
+  slopChurn,
+  buckets,
+) {
+  const count = churnSizes.length;
+  const sorted = [...churnSizes].sort((a, b) => a - b);
+  return {
+    codeCommitsCount: count,
+    medianChurn: getPercentile(sorted, 50),
+    p90Churn: getPercentile(sorted, 90),
+    avgChurn: count > 0 ? Math.round(totalTextChurn / count) : 0,
+    healthyCount,
+    healthyPercent: count > 0 ? ((healthyCount / count) * 100).toFixed(0) : '0',
+    slopCount,
+    slopChurnShare: totalTextChurn > 0 ? ((slopChurn / totalTextChurn) * 100).toFixed(0) : '0',
+    sizeBuckets: buckets.map((b) => ({
+      ...b,
+      percent: count > 0 ? ((b.count / count) * 100).toFixed(0) : '0',
+    })),
+  };
+}
+
+function summarizeCommitScopes(scopeSizes, buckets) {
+  const count = scopeSizes.length;
+  const sorted = [...scopeSizes].sort((a, b) => a - b);
+  return {
+    scopedCommitsCount: count,
+    medianScope: getPercentile(sorted, 50),
+    p90Scope: getPercentile(sorted, 90),
+    scopeBuckets: buckets.map((b) => ({
+      ...b,
+      percent: count > 0 ? ((b.count / count) * 100).toFixed(0) : '0',
+    })),
+  };
+}
+
+function summarizeProdTestChurn(prodChurn, testChurn, commitsWithTests, scopedCommitsCount) {
+  const total = prodChurn + testChurn;
+  const testSharePercent = total > 0 ? ((testChurn / total) * 100).toFixed(0) : '0';
+  return {
+    prodChurn,
+    testChurn,
+    prodSharePercent: total > 0 ? String(100 - Number(testSharePercent)) : '0',
+    testSharePercent,
+    commitsWithTests,
+    testCommitsPercent:
+      scopedCommitsCount > 0 ? ((commitsWithTests / scopedCommitsCount) * 100).toFixed(0) : '0',
+  };
+}
+
+/**
+ * Calculates Code Hygiene / anti-slop metrics from grouped commits:
+ * - Median & P90 text churn per commit
+ * - Healthy review zone share (<= 400 LOC) & Slop alert (> 500 LOC)
+ * - Size buckets (XS / S / M / L / XL)
+ * - Commit scope buckets (1-3, 4-10, >10 files) + median/P90 scope
+ * - Production vs Test lines & commit touch ratio
+ */
+function calculateCodeHygiene(groupedByDate) {
+  const churnSizes = [];
+  const scopeSizes = [];
+
+  const sizeBuckets = [
+    { key: 'xs', label: 'XS (1–10)', count: 0 },
+    { key: 's', label: 'S (11–50)', count: 0 },
+    { key: 'm', label: 'M (51–200)', count: 0 },
+    { key: 'l', label: 'L (201–500)', count: 0 },
+    { key: 'xl', label: 'XL (> 500)', count: 0 },
+  ];
+
+  const scopeBuckets = [
+    { key: 'atomic', label: '1–3 files', count: 0 },
+    { key: 'moderate', label: '4–10 files', count: 0 },
+    { key: 'wide', label: '> 10 files', count: 0 },
+  ];
+
+  let totalTextChurn = 0;
+  let healthyCount = 0;
+  let slopCount = 0;
+  let slopChurn = 0;
+  let prodChurn = 0;
+  let testChurn = 0;
+  let commitsWithTests = 0;
+
+  for (const data of Object.values(groupedByDate)) {
+    for (const commit of data.commits) {
+      const filesCount = new Set(commit.trackedFiles).size;
+      if (filesCount > 0) {
+        scopeSizes.push(filesCount);
+        if (filesCount <= 3) scopeBuckets[0].count++;
+        else if (filesCount <= 10) scopeBuckets[1].count++;
+        else scopeBuckets[2].count++;
+      }
+
+      const churn = (commit.insertions || 0) + (commit.deletions || 0);
+      if (churn > 0) {
+        churnSizes.push(churn);
+        totalTextChurn += churn;
+
+        if (churn <= HEALTHY_REVIEW_MAX_LINES) healthyCount++;
+        if (churn > SLOP_ALERT_MIN_LINES) {
+          slopCount++;
+          slopChurn += churn;
+        }
+
+        if (churn <= 10) sizeBuckets[0].count++;
+        else if (churn <= 50) sizeBuckets[1].count++;
+        else if (churn <= 200) sizeBuckets[2].count++;
+        else if (churn <= 500) sizeBuckets[3].count++;
+        else sizeBuckets[4].count++;
+      }
+
+      let touchedTest = false;
+      if (commit.fileDeltas) {
+        for (const [file, delta] of commit.fileDeltas.entries()) {
+          if (delta.binary) continue;
+          const normFile = normalizeGitPath(file);
+          if (isIgnoredFile(normFile)) continue;
+
+          const fileChurn = (delta.ins || 0) + (delta.del || 0);
+          if (TEST_FILE_RE.test(normFile)) {
+            touchedTest = true;
+            testChurn += fileChurn;
+          } else {
+            prodChurn += fileChurn;
+          }
+        }
+      }
+      if (touchedTest) commitsWithTests++;
+    }
+  }
+
+  if (churnSizes.length === 0 && scopeSizes.length === 0) return null;
+
+  return {
+    ...summarizeCommitSizes(
+      churnSizes,
+      totalTextChurn,
+      healthyCount,
+      slopCount,
+      slopChurn,
+      sizeBuckets,
+    ),
+    ...summarizeCommitScopes(scopeSizes, scopeBuckets),
+    ...summarizeProdTestChurn(prodChurn, testChurn, commitsWithTests, scopeSizes.length),
+  };
+}
+
 /**
  * Groups commits by date and calculates per-day aggregates.
  */
@@ -833,4 +1002,5 @@ module.exports = {
   findChurnHotspotFiles,
   findLegacyFiles,
   calculateFileLifecycle,
+  calculateCodeHygiene,
 };

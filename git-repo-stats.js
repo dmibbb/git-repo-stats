@@ -73,6 +73,7 @@ const {
   findChurnHotspotFiles,
   findLegacyFiles,
   calculateFileLifecycle,
+  calculateCodeHygiene,
 } = require('./stats');
 const {
   renderOverview,
@@ -345,6 +346,7 @@ function collectStatistics(commits, repoPath, args = {}) {
     weekdayCounts: calculateActivityByWeekday(groupedByDate),
     monthCounts: calculateActivityByMonth(groupedByDate),
     timeOfDayStats: calculateActivityByTimeOfDay(groupedByDate),
+    codeHygiene: calculateCodeHygiene(groupedByDate),
   };
 }
 
@@ -396,6 +398,7 @@ function generateMarkdown(outputDir, data, args, repoName, generatedAt, repoLink
     timeOfDayStats,
     weekdayCounts,
     monthCounts,
+    codeHygiene,
     groupedByDate,
   } = data;
 
@@ -415,6 +418,7 @@ function generateMarkdown(outputDir, data, args, repoName, generatedAt, repoLink
       fileLifecycle,
       hotspotFiles,
       legacyFiles,
+      codeHygiene,
       args,
     },
   );
@@ -455,6 +459,7 @@ function generateHtml(outputDir, data, args, repoName, generatedAt, repoLinkPref
     monthCounts,
     timeOfDayStats,
     contributors,
+    codeHygiene,
   } = data;
   const filesData = { frequent: topFiles, hotspots: hotspotFiles, legacy: legacyFiles };
 
@@ -472,6 +477,7 @@ function generateHtml(outputDir, data, args, repoName, generatedAt, repoLinkPref
     timeOfDayStats,
     techStackByLines,
     contributors,
+    codeHygiene,
     releases,
     generatedAt,
     args,

@@ -21,6 +21,7 @@ const {
   findChurnHotspotFiles,
   findLegacyFiles,
   calculateFileLifecycle,
+  calculateCodeHygiene,
 } = require('../stats');
 
 function makeCommit(overrides = {}) {
@@ -522,6 +523,51 @@ describe('Edge Cases & Empty Input', () => {
     assert.equal(findWidestCommit(empty), null);
     assert.equal(calculateActivityByTimeOfDay(empty), null);
     assert.equal(calculateFileLifecycle(empty).all.total, 0);
+  });
+});
+
+describe('Code Hygiene', () => {
+  test('calculates median, P90, healthy/slop shares, scope, and prod vs test churn', () => {
+    const commits = [
+      makeCommit({
+        insertions: 20,
+        deletions: 10,
+        trackedFiles: ['src/a.js'],
+        fileDeltas: new Map([['src/a.js', { ins: 20, del: 10, binary: false, status: 'M' }]]),
+      }),
+      makeCommit({
+        insertions: 100,
+        deletions: 50,
+        trackedFiles: ['src/a.js', 'test/a.test.js'],
+        fileDeltas: new Map([
+          ['src/a.js', { ins: 80, del: 40, binary: false, status: 'M' }],
+          ['test/a.test.js', { ins: 20, del: 10, binary: false, status: 'M' }],
+        ]),
+      }),
+      makeCommit({
+        insertions: 600,
+        deletions: 100,
+        trackedFiles: ['src/big.js'],
+        fileDeltas: new Map([['src/big.js', { ins: 600, del: 100, binary: false, status: 'A' }]]),
+      }),
+    ];
+
+    const hygiene = calculateCodeHygiene(groupCommitsByDate(commits));
+    assert.equal(hygiene.codeCommitsCount, 3);
+    assert.equal(hygiene.medianChurn, 150);
+    assert.equal(hygiene.p90Churn, 700);
+    assert.equal(hygiene.healthyCount, 2);
+    assert.equal(hygiene.healthyPercent, '67');
+    assert.equal(hygiene.slopCount, 1);
+    assert.equal(hygiene.slopChurnShare, '80');
+    assert.equal(hygiene.testChurn, 30);
+    assert.equal(hygiene.prodChurn, 850);
+    assert.equal(hygiene.commitsWithTests, 1);
+    assert.equal(hygiene.medianScope, 1);
+  });
+
+  test('returns null on empty input', () => {
+    assert.equal(calculateCodeHygiene({}), null);
   });
 });
 

@@ -342,6 +342,21 @@ function renderMonthHistogram(monthCounts) {
 }
 
 /**
+ * Renders Code Hygiene (anti-slop) summary block for Markdown report.
+ */
+function renderCodeHygieneLine(hygiene, fmt) {
+  if (!hygiene) return '';
+
+  let md = `* 🩺 **Code hygiene:**\n`;
+  md += `  - 🎯 **Commit size:** Median **${fmt(hygiene.medianChurn)}** · P90 **${fmt(hygiene.p90Churn)}** lines (avg ${fmt(hygiene.avgChurn)})\n`;
+  md += `  - 🛡️ **Healthy review zone (≤ 400 LOC):** **${hygiene.healthyPercent}%** (${fmt(hygiene.healthyCount)} of ${fmt(hygiene.codeCommitsCount)} commits)\n`;
+  md += `  - 🚨 **Slop alert (> 500 LOC):** **${pluralize(hygiene.slopCount, 'commit')}** (${hygiene.slopChurnShare}% of total churn)\n`;
+  md += `  - 🧬 **Prod vs Test churn:** **${hygiene.prodSharePercent}%** prod (${fmt(hygiene.prodChurn)}) / **${hygiene.testSharePercent}%** tests (${fmt(hygiene.testChurn)}) — tests touched in **${hygiene.testCommitsPercent}%** of commits\n`;
+  md += `  - 🧭 **Commit scope:** Median **${pluralize(hygiene.medianScope, 'file')}** · P90 **${pluralize(hygiene.p90Scope, 'file')}**\n`;
+  return md;
+}
+
+/**
  * Renders the overview statistics block including histograms, file rankings,
  * tech stack (by touches and lines), file lifecycle, and contributors.
  */
@@ -365,6 +380,7 @@ function renderOverview(
     fileLifecycle = null,
     hotspotFiles = [],
     legacyFiles = [],
+    codeHygiene = null,
     args = {},
   } = extra;
   const isFiltered = Boolean(args.since || args.until || args.author || args.path);
@@ -393,6 +409,7 @@ function renderOverview(
   md += renderLongestGapLine(stats);
   md += renderLargestCommitLine(largestCommit, fmt);
   md += renderWidestCommitLine(widestCommit);
+  md += renderCodeHygieneLine(codeHygiene, fmt);
   md += renderTimeOfDayHistogram(timeOfDayStats);
   md += renderWeekdayHistogram(weekdayCounts);
   md += renderMonthHistogram(monthCounts);

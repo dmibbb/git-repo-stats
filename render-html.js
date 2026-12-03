@@ -139,8 +139,9 @@ ${css}
   <ul class="toc-list">
     <li><a href="#sec-tech" class="toc-link" data-target="sec-tech">🗃️ Files & Tech Stack</a></li>
     <li><a href="#sec-records" class="toc-link" data-target="sec-records">🏆 Records</a></li>
-    <li><a href="#sec-contribution" class="toc-link" data-target="sec-contribution">👥 Contribution</a></li>
     <li><a href="#sec-patterns" class="toc-link" data-target="sec-patterns">📅 Activity Patterns</a></li>
+    <li><a href="#sec-hygiene" class="toc-link" data-target="sec-hygiene">🩺 Code Hygiene</a></li>
+    <li><a href="#sec-contribution" class="toc-link" data-target="sec-contribution">👥 Contribution</a></li>
     <li><a href="#sec-timeline" class="toc-link" data-target="sec-timeline">📉 Code Timeline</a></li>
     <li><a href="#sec-releases" class="toc-link" data-target="sec-releases">🏷️ Releases & Tags</a></li>
     <li><a href="#sec-changelog" class="toc-link" data-target="sec-changelog">📝 Changelog Details</a></li>
@@ -1146,6 +1147,103 @@ function renderSearchBarHTML() {
 }
 
 /**
+ * Renders the Code Hygiene (anti-slop) section: 4 KPI cards + 3 distribution cards.
+ */
+function renderCodeHygieneHTML(hygiene) {
+  if (!hygiene) return '';
+
+  const fmt = formatNumber;
+  let html = `<div id="sec-hygiene" class="section-title">🩺 Code Hygiene</div>\n`;
+
+  // Row 1: 4 KPI cards
+  html += `<div class="grid grid-4">\n`;
+  html += renderKPICard(
+    '🎯',
+    'Median & P90 size',
+    `Med: ${fmt(hygiene.medianChurn)} <span class="meta-sep">|</span> P90: ${fmt(hygiene.p90Churn)}`,
+    `avg ${fmt(hygiene.avgChurn)} lines / commit`,
+    'Median (50th percentile) and 90th percentile text lines changed per commit',
+  );
+  html += renderKPICard(
+    '🛡️',
+    'Healthy review zone',
+    `${hygiene.healthyPercent}%`,
+    `${fmt(hygiene.healthyCount)} of ${fmt(hygiene.codeCommitsCount)} commits ≤ 400 LOC`,
+    'Share of code commits within the Cisco / SmartBear 400 LOC review guideline',
+  );
+  html += renderKPICard(
+    '🚨',
+    'Slop alert (> 500 LOC)',
+    pluralize(hygiene.slopCount, 'commit'),
+    `share of total churn: ${hygiene.slopChurnShare}%`,
+    'Oversized commits exceeding 500 changed lines',
+  );
+  html += renderKPICard(
+    '🧪',
+    'Test coverage ratio',
+    `${hygiene.testSharePercent}%`,
+    hygiene.testChurn > 0
+      ? `in ${hygiene.testCommitsPercent}% of commits (${fmt(hygiene.testChurn)} lines)`
+      : 'no test files detected',
+    'Share of changed lines in test files vs production code',
+  );
+  html += `</div>\n`;
+
+  // Row 2: 3 Breakdown cards
+  const renderBucketHistogram = (title, icon, buckets, footerHtml = '') => {
+    const maxCount = Math.max(...buckets.map((b) => b.count));
+    let card = `<div class="card"><div class="card-header"><span class="card-title">${title}</span><span class="card-icon">${icon}</span></div><ul class="histogram-list">\n`;
+    for (const b of buckets) {
+      const barWidth = maxCount > 0 ? ((b.count / maxCount) * 100).toFixed(1) : 0;
+      const isPeak = b.count === maxCount && maxCount > 0;
+      card += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}" title="${b.label}: ${pluralize(b.count, 'commit')} (${b.percent}%)">
+        <span class="bar-label bar-label--wide">${b.label}</span>
+        <div class="bar-container"><div class="bar" style="width: ${barWidth}%"></div></div>
+        <span class="bar-value">${b.percent}% (${fmt(b.count)})</span>
+      </li>\n`;
+    }
+    card += `</ul>${footerHtml}</div>\n`;
+    return card;
+  };
+
+  const scopeFooter = `<div class="card-sub-footer">Median scope: <strong>${pluralize(hygiene.medianScope, 'file')}</strong> · P90: <strong>${pluralize(hygiene.p90Scope, 'file')}</strong></div>`;
+
+  const prodTestRows = [
+    {
+      label: 'Production',
+      percent: hygiene.prodSharePercent,
+      lines: hygiene.prodChurn,
+      barClass: '',
+    },
+    {
+      label: 'Tests',
+      percent: hygiene.testSharePercent,
+      lines: hygiene.testChurn,
+      barClass: 'lifecycle-bar--added',
+    },
+  ];
+  const prodTestFooter = `<div class="card-sub-footer">Commits touching tests: <strong>${fmt(hygiene.commitsWithTests)} / ${fmt(hygiene.scopedCommitsCount)}</strong> (${hygiene.testCommitsPercent}%)</div>`;
+
+  let prodTestCard = `<div class="card"><div class="card-header"><span class="card-title">Prod vs Test churn</span><span class="card-icon">🧬</span></div><ul class="histogram-list">\n`;
+  for (const r of prodTestRows) {
+    prodTestCard += `<li class="bar-row" title="${r.label}: ${pluralize(r.lines, 'line')} (${r.percent}%)">
+      <span class="bar-label bar-label--wide">${r.label}</span>
+      <div class="bar-container"><div class="bar ${r.barClass}" style="width: ${r.percent}%"></div></div>
+      <span class="bar-value">${r.percent}% (${fmt(r.lines)})</span>
+    </li>\n`;
+  }
+  prodTestCard += `</ul>${prodTestFooter}</div>\n`;
+
+  html += `<div class="grid grid-3">\n`;
+  html += renderBucketHistogram('Commit size distribution', '📊', hygiene.sizeBuckets);
+  html += renderBucketHistogram('Commit scope', '🧭', hygiene.scopeBuckets, scopeFooter);
+  html += prodTestCard;
+  html += `</div>\n`;
+
+  return html;
+}
+
+/**
  * Renders the full dashboard overview.
  */
 function renderOverviewHTML({
@@ -1163,6 +1261,7 @@ function renderOverviewHTML({
   techStackByLines = [],
   contributors = [],
   releases = [],
+  codeHygiene = null,
   generatedAt = '',
   args = {},
 } = {}) {
@@ -1228,14 +1327,7 @@ function renderOverviewHTML({
   );
   html += `</div>`;
 
-  // 5. Section: Contribution (80% Heatmap + 20% Contributors)
-  html += `<div id="sec-contribution" class="section-title">👥 Contribution</div>`;
-  html += `<div class="grid grid-heatmap-contrib">`;
-  html += renderHeatmapHTML(groupedByDate);
-  html += renderContributorsCard(contributors);
-  html += `</div>`;
-
-  // 6. Section: Activity Patterns (4 KPI cards + 3 Histograms)
+  // 5. Section: Activity Patterns (4 KPI cards + 3 Histograms)
   html += `<div id="sec-patterns" class="section-title">📅 Activity Patterns</div>`;
   html += `<div class="grid grid-4">`;
   html += renderKPICard(
@@ -1276,12 +1368,21 @@ function renderOverviewHTML({
   html += renderMonthHistogramHTML(monthCounts);
   html += `</div>`;
 
-  // 7. Section: Code Churn Timeline (100% width)
+  // 6. Section: Code Hygiene (4 KPI cards + 3 Breakdown cards)
+  html += renderCodeHygieneHTML(codeHygiene);
+
+  // 7. Section: Contribution (80% Heatmap + 20% Contributors)
+  html += `<div id="sec-contribution" class="section-title">👥 Contribution</div>`;
+  html += `<div class="grid grid-heatmap-contrib">`;
+  html += renderHeatmapHTML(groupedByDate);
+  html += renderContributorsCard(contributors);
+  html += `</div>`;
+
+  // 8. Section: Code Churn Timeline (100% width)
   html += renderChurnTimelineHTML(groupedByDate);
 
-  // 8. Section: Releases & Tags
+  // 9. Section: Releases & Tags
   html += renderReleasesHTML(releases);
-
   return html;
 }
 
