@@ -684,6 +684,12 @@ em {
   padding-right: 0.35rem;
 }
 
+.histogram-list--scrollable {
+  max-height: 15.5rem;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+
 .file-name {
   display: inline-flex;
   align-items: center;
@@ -1641,7 +1647,8 @@ html.is-jumping .changelog-day {
   }
 
   .details-list--scrollable,
-  .contrib-list--scrollable {
+  .contrib-list--scrollable,
+  .histogram-list--scrollable {
     max-height: none !important;
     overflow: visible !important;
   }

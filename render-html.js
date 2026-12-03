@@ -490,9 +490,23 @@ function renderMonthHistogramHTML(monthCounts) {
   const total = monthCounts.reduce((s, m) => s + m[1], 0);
   const maxCount = Math.max(...monthCounts.map((m) => m[1]));
   const isTwoCol = monthCounts.length > 6;
-  const listClass = isTwoCol ? 'histogram-list histogram-list--2col' : 'histogram-list';
+  const isScrollable = monthCounts.length > 12;
+  const listClasses = ['histogram-list'];
+  if (isTwoCol) listClasses.push('histogram-list--2col');
+  if (isScrollable) listClasses.push('histogram-list--scrollable');
 
-  let html = `<div class="card" title="Chronological monthly commit counts across the analyzed period"><div class="card-header"><span class="card-title">Activity by month</span><span class="card-icon">🗓️</span></div><ul class="${listClass}">\n`;
+  const peakMonths = monthCounts.filter((m) => m[1] === maxCount).map((m) => m[0]);
+  const peakLabel =
+    peakMonths.length <= 2
+      ? peakMonths.join(', ')
+      : `${peakMonths[0]} +${peakMonths.length - 1} more`;
+  const peakSuffix = peakMonths.length > 1 ? ' each' : '';
+  const peakFooter =
+    isScrollable && peakMonths.length > 0
+      ? `<div class="card-sub-footer" title="Most active month">🌟 Peak month: <strong>${peakLabel}</strong> (${pluralize(maxCount, 'commit')}${peakSuffix})</div>`
+      : '';
+
+  let html = `<div class="card" title="Chronological monthly commit counts across the analyzed period"><div class="card-header"><span class="card-title">Activity by month</span><span class="card-icon">🗓️</span></div><ul class="${listClasses.join(' ')}">\n`;
   for (const [month, count] of monthCounts) {
     const percent = total > 0 ? ((count / total) * 100).toFixed(0) : '0';
     const barWidth = maxCount > 0 ? ((count / maxCount) * 100).toFixed(1) : 0;
@@ -504,7 +518,7 @@ function renderMonthHistogramHTML(monthCounts) {
       <span class="bar-value">${count}</span>
     </li>\n`;
   }
-  html += `</ul></div>`;
+  html += `</ul>${peakFooter}</div>`;
 
   return html;
 }
