@@ -179,8 +179,11 @@ Arguments:
 
 Options:
   --html               Generate HTML dashboard (repo-stats.html) [default]
+  --no-html            Disable HTML dashboard generation
   --md                 Generate Markdown report (repo-stats.md)
+  --no-md              Disable Markdown report generation
   --changelog          Generate release changelog (repo-stats-changelog.md)
+  --no-changelog       Disable release changelog generation
   --since=YYYY-MM-DD   Filter commits starting from this date
   --until=YYYY-MM-DD   Filter commits up to this date
   --out=DIR            Custom output directory for generated reports

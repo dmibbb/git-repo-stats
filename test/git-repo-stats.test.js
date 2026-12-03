@@ -121,16 +121,20 @@ describe('parseArgs', () => {
     }
   });
 
-  test('warns on --html=false', () => {
-    const originalWarn = console.warn;
-    const warnings = [];
-    console.warn = (msg) => warnings.push(msg);
-    try {
-      parseArgs(['--html=false']);
-      assert.ok(warnings.some((w) => w.includes('--html=false')));
-    } finally {
-      console.warn = originalWarn;
-    }
+  test('supports negative format flags (--no-html, --no-md, --no-changelog) and --flag=false', () => {
+    const args1 = parseArgs(['--no-html']);
+    assert.equal(args1.html, false);
+    assert.equal(args1.md, config.defaults.md);
+    assert.equal(args1.changelog, config.defaults.changelog);
+
+    const args2 = parseArgs(['--html', '--md', '--no-html']);
+    assert.equal(args2.html, false);
+    assert.equal(args2.md, true);
+
+    const args3 = parseArgs(['--html=false', '--no-md', '--no-changelog']);
+    assert.equal(args3.html, false);
+    assert.equal(args3.md, false);
+    assert.equal(args3.changelog, false);
   });
 });
 

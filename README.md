@@ -57,6 +57,9 @@ repo-stats --html --md
 # Generate release changelog (repo-stats-changelog.md)
 repo-stats --changelog
 
+# Override config.js defaults using negative flags
+repo-stats --no-html --md
+
 # Filter by date range, set custom output folder, and open in browser
 repo-stats --since=2026-01-01 --until=2026-12-31 --out=reports --open
 repo-stats --since 2026-01-01 --out reports

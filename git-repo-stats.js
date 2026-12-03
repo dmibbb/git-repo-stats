@@ -22,6 +22,7 @@
  *   node git-repo-stats.js --md               # Markdown only
  *   node git-repo-stats.js --html --md        # Both formats
  *   node git-repo-stats.js --changelog        # Generates repo-stats-changelog.md
+ *   node git-repo-stats.js --no-html --md     # Override config.js defaults using negative flags
  *   node git-repo-stats.js --since=2026-01-01 --until=2026-11-17
  *   node git-repo-stats.js --out=reports      # Save to ./reports/
  *   node git-repo-stats.js --open             # Open generated HTML in default browser
@@ -97,7 +98,7 @@ const isValidDate = (s) => {
  * Explicit format flags (--html, --md, --changelog) override defaults in config.js.
  */
 function parseArgs(argv) {
-  const explicitFormat = { html: false, md: false, changelog: false };
+  const explicitFormat = { html: null, md: null, changelog: null };
   const args = {
     since: null,
     until: null,
@@ -157,17 +158,25 @@ function parseArgs(argv) {
           break;
         case 'html':
           if (value === 'false') {
-            console.warn(
-              '⚠️  --html=false is not supported; use --md alone to generate Markdown only.',
-            );
+            explicitFormat.html = false;
+          } else {
+            explicitFormat.html = true;
           }
-          explicitFormat.html = true;
+          break;
+        case 'no-html':
+          explicitFormat.html = false;
           break;
         case 'md':
-          explicitFormat.md = true;
+          explicitFormat.md = value !== 'false';
+          break;
+        case 'no-md':
+          explicitFormat.md = false;
           break;
         case 'changelog':
-          explicitFormat.changelog = true;
+          explicitFormat.changelog = value !== 'false';
+          break;
+        case 'no-changelog':
+          explicitFormat.changelog = false;
           break;
         case 'out':
           if (!value) {
@@ -202,6 +211,19 @@ function parseArgs(argv) {
     args.html = explicitFormat.html;
     args.md = explicitFormat.md;
     args.changelog = explicitFormat.changelog;
+  }
+
+  const hasPositiveFormat =
+    explicitFormat.html === true || explicitFormat.md === true || explicitFormat.changelog === true;
+
+  if (hasPositiveFormat) {
+    args.html = explicitFormat.html === true;
+    args.md = explicitFormat.md === true;
+    args.changelog = explicitFormat.changelog === true;
+  } else {
+    if (explicitFormat.html !== null) args.html = explicitFormat.html;
+    if (explicitFormat.md !== null) args.md = explicitFormat.md;
+    if (explicitFormat.changelog !== null) args.changelog = explicitFormat.changelog;
   }
 
   if (args.since && args.until && args.since > args.until) {
@@ -456,6 +478,12 @@ function main() {
     const args = parseArgs(process.argv.slice(2));
     if (args.help) {
       printHelp();
+      return;
+    }
+
+    const mode = getGenerationMode(args);
+    if (!mode.html && !mode.md && !mode.changelog) {
+      logStep('⚠️  No output formats enabled (all formats disabled via CLI flags or config.js).');
       return;
     }
 
