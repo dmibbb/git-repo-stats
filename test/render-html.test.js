@@ -223,7 +223,7 @@ describe('render-html', () => {
   test('includes detailed commit count and percentage tooltip in Activity by time of day', () => {
     const d = buildSampleData({ date: '2026-11-23', time: '09:30:00' });
     const html = renderOverviewHTML({ repoName: 'demo', ...d, generatedAt: '2026-11-23' });
-    assert.match(html, /title="Morning \(06:00–11:59\): 1 commit \(100%\)"/);
+    assert.match(html, /title="1 commit \(100% of total\) made in the morning \(06:00–11:59\)"/);
   });
 
   test('wraps long commit subjects in KPI cards with ellipsis class so the date stays visible', () => {

@@ -17,7 +17,7 @@ const {
 const TEST_FILE_RE =
   /(^|\/)(test|tests|__tests__|spec|specs)\/|\.(test|spec)\.[^.]+$|_(test|spec)\.[^.]+$/i;
 const HEALTHY_REVIEW_MAX_LINES = 400;
-const SLOP_ALERT_MIN_LINES = 500;
+const SLOP_ALERT_MIN_LINES = 1000;
 
 /**
  * Computes nearest-rank percentile (p in 0..100) from a sorted ascending numeric array.
@@ -88,7 +88,7 @@ function summarizeProdTestChurn(prodChurn, testChurn, commitsWithTests, scopedCo
 /**
  * Calculates Code Hygiene / anti-slop metrics from grouped commits:
  * - Median & P90 text churn per commit
- * - Healthy review zone share (<= 400 LOC) & Slop alert (> 500 LOC)
+ * - Healthy review zone share (<= 400 LOC) & Slop alert (> 1000 LOC)
  * - Size buckets (XS / S / M / L / XL)
  * - Commit scope buckets (1-3, 4-10, >10 files) + median/P90 scope
  * - Production vs Test lines & commit touch ratio
@@ -100,15 +100,21 @@ function calculateCodeHygiene(groupedByDate) {
   const sizeBuckets = [
     { key: 'xs', label: 'XS (1–10)', count: 0 },
     { key: 's', label: 'S (11–50)', count: 0 },
-    { key: 'm', label: 'M (51–200)', count: 0 },
-    { key: 'l', label: 'L (201–500)', count: 0 },
-    { key: 'xl', label: 'XL (> 500)', count: 0 },
+    { key: 'm', label: 'M (51–250)', count: 0 },
+    { key: 'l', label: 'L (251–1,000)', count: 0 },
+    { key: 'xl', label: 'XL (> 1,000)', count: 0 },
   ];
 
   const scopeBuckets = [
     { key: 'atomic', label: '1–3 files', count: 0 },
     { key: 'moderate', label: '4–10 files', count: 0 },
     { key: 'wide', label: '> 10 files', count: 0 },
+  ];
+
+  const natureBuckets = [
+    { key: 'additive', icon: '🌱', label: 'Additive', hint: 'added lines only', count: 0 },
+    { key: 'mixed', icon: '🔄', label: 'Mixed', hint: 'added and removed lines', count: 0 },
+    { key: 'cleanup', icon: '🧹', label: 'Cleanup', hint: 'removed lines only', count: 0 },
   ];
 
   let totalTextChurn = 0;
@@ -129,10 +135,16 @@ function calculateCodeHygiene(groupedByDate) {
         else scopeBuckets[2].count++;
       }
 
-      const churn = (commit.insertions || 0) + (commit.deletions || 0);
+      const ins = commit.insertions || 0;
+      const del = commit.deletions || 0;
+      const churn = ins + del;
       if (churn > 0) {
         churnSizes.push(churn);
         totalTextChurn += churn;
+
+        if (ins > 0 && del === 0) natureBuckets[0].count++;
+        else if (ins > 0 && del > 0) natureBuckets[1].count++;
+        else natureBuckets[2].count++;
 
         if (churn <= HEALTHY_REVIEW_MAX_LINES) healthyCount++;
         if (churn > SLOP_ALERT_MIN_LINES) {
@@ -142,8 +154,8 @@ function calculateCodeHygiene(groupedByDate) {
 
         if (churn <= 10) sizeBuckets[0].count++;
         else if (churn <= 50) sizeBuckets[1].count++;
-        else if (churn <= 200) sizeBuckets[2].count++;
-        else if (churn <= 500) sizeBuckets[3].count++;
+        else if (churn <= 250) sizeBuckets[2].count++;
+        else if (churn <= SLOP_ALERT_MIN_LINES) sizeBuckets[3].count++;
         else sizeBuckets[4].count++;
       }
 
@@ -169,6 +181,7 @@ function calculateCodeHygiene(groupedByDate) {
 
   if (churnSizes.length === 0 && scopeSizes.length === 0) return null;
 
+  const codeCount = churnSizes.length;
   return {
     ...summarizeCommitSizes(
       churnSizes,
@@ -180,6 +193,10 @@ function calculateCodeHygiene(groupedByDate) {
     ),
     ...summarizeCommitScopes(scopeSizes, scopeBuckets),
     ...summarizeProdTestChurn(prodChurn, testChurn, commitsWithTests, scopeSizes.length),
+    natureBuckets: natureBuckets.map((b) => ({
+      ...b,
+      percent: codeCount > 0 ? ((b.count / codeCount) * 100).toFixed(0) : '0',
+    })),
   };
 }
 

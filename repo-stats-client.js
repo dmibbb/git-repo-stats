@@ -17,7 +17,7 @@
   }
 
   /**
-   * Initializes the 3-state theme switcher (System -> Dark -> Light).
+   * Initializes the 2-state theme switcher (Dark <-> Light)
    */
   function initThemeToggle() {
     function safeStorageSet(key, value) {
@@ -28,45 +28,31 @@
       }
     }
 
-    function safeStorageRemove(key) {
-      try {
-        localStorage.removeItem(key);
-      } catch {
-        console.warn(`localStorage: Couldn't remove key "${key}"`);
-      }
-    }
-
     const html = document.documentElement;
     const themeBtn = document.querySelector('.theme-toggle');
     if (!themeBtn) return;
 
+    function isCurrentlyDark() {
+      if (html.classList.contains('theme-dark')) return true;
+      if (html.classList.contains('theme-light')) return false;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function syncButtonState() {
+      const dark = isCurrentlyDark();
+      themeBtn.textContent = dark ? '☀️ Light' : '🌙 Dark';
+      themeBtn.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    }
+
     themeBtn.addEventListener('click', function () {
-      const isDark = html.classList.contains('theme-dark');
-      const isLight = html.classList.contains('theme-light');
-
+      const nextTheme = isCurrentlyDark() ? 'light' : 'dark';
       html.classList.remove('theme-light', 'theme-dark');
-
-      if (isDark) {
-        // Dark --> Light
-        html.classList.add('theme-light');
-        safeStorageSet('repo-stats-theme', 'light');
-        themeBtn.textContent = '🌙 Dark';
-      } else if (isLight) {
-        // Light --> System
-        safeStorageRemove('repo-stats-theme');
-        themeBtn.textContent = '🌓 Theme';
-      } else {
-        // System --> Dark
-        html.classList.add('theme-dark');
-        safeStorageSet('repo-stats-theme', 'dark');
-        themeBtn.textContent = '☀️ Light';
-      }
+      html.classList.add('theme-' + nextTheme);
+      safeStorageSet('repo-stats-theme', nextTheme);
+      syncButtonState();
     });
 
-    // Set initial button label
-    if (html.classList.contains('theme-dark')) themeBtn.textContent = '☀️ Light';
-    else if (html.classList.contains('theme-light')) themeBtn.textContent = '🌙 Dark';
-    else themeBtn.textContent = '🌓 Theme';
+    syncButtonState();
   }
 
   /**
@@ -354,6 +340,12 @@
 
       const isOverflowing = pills.scrollHeight > pills.clientHeight + 2;
       tagsBar.classList.toggle('is-single-line', !isOverflowing);
+
+      if (isOverflowing) {
+        summary.setAttribute('title', 'Click to expand/collapse all releases');
+      } else {
+        summary.removeAttribute('title');
+      }
 
       if (wasOpen && isOverflowing) tagsBar.setAttribute('open', '');
     }

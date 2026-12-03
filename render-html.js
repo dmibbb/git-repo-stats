@@ -194,7 +194,7 @@ function renderFilesCellHTML(files, ignoredFiles, fileDeltas, repoLinkPrefix = '
     }
 
     const ignored = ignoredFiles.has(f)
-      ? ' <span class="file-delta"><em>(ignored)</em></span>'
+      ? ' <span class="file-delta" title="Excluded from statistics (lockfile, build output, or minified asset)"><em>(ignored)</em></span>'
       : '';
     return `${link}${deltaHtml}${statusHtml}${ignored}`;
   };
@@ -286,7 +286,7 @@ function renderDaySectionHTML(date, dayData, isOpen = true, repoLinkPrefix = '')
     : '';
 
   let html = `<details id="day-${date}" class="changelog-day"${openAttr}>\n`;
-  html += `<summary class="day-summary">
+  html += `<summary class="day-summary" title="Click to expand or collapse commits on ${date}">
       <div class="day-summary-content">
         <div class="day-summary-date">${date} <span class="day-weekday">(${weekday})</span> ${dayTagsHtml}</div>
          <div class="day-summary-meta">
@@ -359,27 +359,28 @@ function renderHeader(repoName, stats, generatedAt, args = {}) {
     if (args.author) filterParts.push(`author: ${escapeHtml(args.author)}`);
     if (args.path) filterParts.push(`path: ${escapeHtml(args.path)}`);
     const filterLabel = filterParts.join(', ');
+    const filterTitle = `Filtered commit range (${filterLabel}; excludes merge commits)`;
 
     periodHtml = `
-      <span class="period-badge period-badge--filtered" title="Active commits range: ${stats.firstDate} — ${stats.lastDate}">
+      <span class="period-badge period-badge--filtered" title="${filterTitle}">
         🟡 Filtered (${filterLabel}): <strong>${stats.firstDate} — ${stats.lastDate}</strong>
       </span>
       <span class="meta-sep">|</span>
-      <span>📚 <strong>Full repo:</strong> ${stats.trueFirstDate} — ${stats.trueLastDate}</span>`;
+      <span title="First and last commit dates across the entire repository">📚 <strong>Full repo:</strong> ${stats.trueFirstDate} — ${stats.trueLastDate}</span>`;
   } else {
     periodHtml = `
-      <span class="period-badge period-badge--full">
+      <span class="period-badge period-badge--full" title="Full repository history (excludes merge commits; dates in author local timezone)">
         🟢 Full history: <strong>${stats.firstDate} — ${stats.lastDate}</strong>
       </span>`;
   }
 
   return `<header class="dashboard-header">
-    <button class="btn theme-toggle" aria-label="Toggle theme">🌓 Theme</button>
+    <button class="btn theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">🌓 Theme</button>
     <h1>${escapeHtml(repoName)}</h1>
     <div class="header-subtitle">
       ${periodHtml}
       <span class="meta-sep">|</span>
-      <span>🧾 <strong>Generated:</strong> ${generatedAt}</span>
+      <span title="Report generation timestamp in local system timezone">🧾 <strong>Generated:</strong> ${generatedAt}</span>
     </div>
   </header>`;
 }
@@ -391,27 +392,27 @@ function renderVolumeBanner(stats, fmt) {
   const netSign = stats.netChange >= 0 ? '+' : '';
 
   return `<div class="volume-banner">
-    <div class="volume-item">
+    <div class="volume-item" title="Total non-merge commits in the analyzed period">
       <div class="label">📦 Total commits</div>
       <div class="value neutral">${fmt(stats.totalCommits)}</div>
     </div>
-    <div class="volume-item">
+    <div class="volume-item" title="Total lines added in tracked text files (excludes lockfiles, build artifacts, and binaries)">
       <div class="label">🔺 Insertions</div>
       <div class="value positive">+${fmt(stats.totalInsertions)}</div>
     </div>
-    <div class="volume-item">
+    <div class="volume-item" title="Total lines deleted in tracked text files (excludes lockfiles, build artifacts, and binaries)">
       <div class="label">🔻 Deletions</div>
       <div class="value negative">-${fmt(stats.totalDeletions)}</div>
     </div>
-    <div class="volume-item">
+    <div class="volume-item" title="Net line delta: Insertions minus Deletions">
       <div class="label">⚖️ Net change</div>
       <div class="value ${stats.netChange >= 0 ? 'positive' : 'negative'}">${netSign}${fmt(stats.netChange)}</div>
     </div>
-    <div class="volume-item">
+    <div class="volume-item" title="Mean insertions and deletions across all non-merge commits">
       <div class="label">📐 Avg per commit</div>
       <div class="value neutral"><span class="positive">+${stats.avgPerCommitIns}</span> / <span class="negative">-${stats.avgPerCommitDel}</span></div>
     </div>
-    <div class="volume-item">
+    <div class="volume-item" title="Distinct tracked file paths touched across commits (excludes ignored files)">
       <div class="label">🗂️ Unique files</div>
       <div class="value neutral">${fmt(stats.totalUniqueFiles)}</div>
     </div>
@@ -429,11 +430,19 @@ function renderTimeOfDayHistogramHTML(timeOfDayStats) {
     ? `<div class="card-sub-footer" title="Most active hour">⏰ Peak hour: <strong>${timeOfDayStats.peakHour.range}</strong> (${pluralize(timeOfDayStats.peakHour.count, 'commit')})</div>`
     : '';
 
-  let html = `<div class="card"><div class="card-header"><span class="card-title">Activity by time of day</span><span class="card-icon">🕐</span></div><ul class="histogram-list">\n`;
+  const periodPhrases = {
+    night: 'at night',
+    morning: 'in the morning',
+    day: 'during the day',
+    evening: 'in the evening',
+  };
+
+  let html = `<div class="card" title="Commits grouped into 6-hour periods based on author local commit timestamps"><div class="card-header"><span class="card-title">Activity by time of day</span><span class="card-icon">🕐</span></div><ul class="histogram-list">\n`;
   for (const period of timeOfDayStats.periods) {
     const barWidth = maxCount > 0 ? ((period.count / maxCount) * 100).toFixed(1) : 0;
     const isPeak = period.count === maxCount && maxCount > 0;
-    const rowTitle = `${period.label} (${period.range}): ${pluralize(period.count, 'commit')} (${period.percent}%)`;
+    const whenPhrase = periodPhrases[period.key] || `during ${period.label.toLowerCase()}`;
+    const rowTitle = `${pluralize(period.count, 'commit')} (${period.percent}% of total) made ${whenPhrase} (${period.range})`;
 
     html += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}" title="${rowTitle}">
       <span class="bar-label bar-label--wide">${period.icon} ${period.label}</span>
@@ -454,14 +463,15 @@ function renderWeekdayHistogramHTML(weekdayCounts) {
   if (total === 0) return '';
 
   const maxCount = Math.max(...Object.values(weekdayCounts));
-  let html = `<div class="card"><div class="card-header"><span class="card-title">Activity by day of week</span><span class="card-icon">📅</span></div><ul class="histogram-list">\n`;
+  let html = `<div class="card" title="Commits grouped by day of the week (Monday to Sunday)"><div class="card-header"><span class="card-title">Activity by day of week</span><span class="card-icon">📅</span></div><ul class="histogram-list">\n`;
   for (const day of WEEKDAY_NAMES) {
     const count = weekdayCounts[day] || 0;
     const percent = ((count / total) * 100).toFixed(0);
     const barWidth = maxCount > 0 ? ((count / maxCount) * 100).toFixed(1) : 0;
     const isPeak = count === maxCount && maxCount > 0;
+    const rowTitle = `${pluralize(count, 'commit')} (${percent}% of total) made on ${day}`;
 
-    html += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}">
+    html += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}" title="${rowTitle}">
       <span class="bar-label">${day}</span>
       <div class="bar-container"><div class="bar" style="width: ${barWidth}%"></div></div>
       <span class="bar-value">${percent}% (${count})</span>
@@ -477,15 +487,18 @@ function renderWeekdayHistogramHTML(weekdayCounts) {
 function renderMonthHistogramHTML(monthCounts) {
   if (!monthCounts || monthCounts.length === 0) return '';
 
+  const total = monthCounts.reduce((s, m) => s + m[1], 0);
   const maxCount = Math.max(...monthCounts.map((m) => m[1]));
   const isTwoCol = monthCounts.length > 6;
   const listClass = isTwoCol ? 'histogram-list histogram-list--2col' : 'histogram-list';
 
-  let html = `<div class="card"><div class="card-header"><span class="card-title">Activity by month</span><span class="card-icon">🗓️</span></div><ul class="${listClass}">\n`;
+  let html = `<div class="card" title="Chronological monthly commit counts across the analyzed period"><div class="card-header"><span class="card-title">Activity by month</span><span class="card-icon">🗓️</span></div><ul class="${listClass}">\n`;
   for (const [month, count] of monthCounts) {
+    const percent = total > 0 ? ((count / total) * 100).toFixed(0) : '0';
     const barWidth = maxCount > 0 ? ((count / maxCount) * 100).toFixed(1) : 0;
     const isPeak = count === maxCount && maxCount > 0;
-    html += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}">
+    const rowTitle = `${pluralize(count, 'commit')} (${percent}% of total) made in ${month}`;
+    html += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}" title="${rowTitle}">
       <span class="bar-label">${month}</span>
       <div class="bar-container"><div class="bar" style="width: ${barWidth}%"></div></div>
       <span class="bar-value">${count}</span>
@@ -518,7 +531,7 @@ function renderFilesCard(filesData) {
     const safeFull = escapeHtml(file);
     const safeBase = escapeHtml(baseName);
 
-    return `<span class="file-name file-name--clickable" data-filter-file="${safeFull}" title="${safeFull} (click to filter)">${iconHtml}<span class="file-name-text">${safeBase}</span></span>`;
+    return `<span class="file-name file-name--clickable" data-filter-file="${safeFull}" title="${safeFull} (click to filter changelog)">${iconHtml}<span class="file-name-text">${safeBase}</span></span>`;
   };
 
   const frequentHtml = renderList(
@@ -530,7 +543,7 @@ function renderFilesCard(filesData) {
   const hotspotsHtml = renderList(
     hotspots,
     (f) =>
-      `<li>${renderFileBadge(f.file)}<span class="count" title="Total lines changed (insertions + deletions): ${formatNumber(f.churn)}">${pluralize(f.churn, 'line')}</span></li>`,
+      `<li>${renderFileBadge(f.file)}<span class="count" title="Total lines changed (insertions + deletions) in the file: ${formatNumber(f.churn)}">${pluralize(f.churn, 'line')}</span></li>`,
   );
 
   const legacyHtml = renderList(
@@ -540,7 +553,7 @@ function renderFilesCard(filesData) {
     'details-list--scrollable',
   );
 
-  return `<div class="card" data-tab-card>
+  return `<div class="card" data-tab-card title="Tracked repository files ranked by change frequency, total line churn, or inactivity (excludes lockfiles and build outputs)">
     <div class="card-header">
       <span class="card-title">📂 Files</span>
       <div class="card-tabs" role="tablist">
@@ -568,20 +581,23 @@ function renderTechStackListHTML(stack) {
       const isNoExt = item.ext === 'no-ext';
       const extDisplay = isNoExt ? '<no-ext>' : `.${item.ext}`;
       const iconHtml = getLanguageIcon(isNoExt ? '' : item.ext);
-      const detailTitle =
+      const metricLabel =
         item.churn !== undefined
-          ? `${pluralize(item.churn, 'line')} changed`
-          : `${pluralize(item.count, 'file touch')}`;
+          ? `${pluralize(item.churn, 'line')} changed (${item.percent}% of total churn)`
+          : `${pluralize(item.count, 'file touch')} (${item.percent}% of all file touches)`;
+      const rowTitle = isNoExt
+        ? `Extensionless files: ${metricLabel}`
+        : `${extDisplay}: ${metricLabel} — click extension badge to filter changelog`;
 
       const badgeContent = `${iconHtml}<span>${escapeHtml(extDisplay)}</span>`;
       const extAttr = isNoExt
         ? ''
-        : ` class="tech-ext tech-ext--clickable" data-filter-file="${escapeHtml(extDisplay)}" title="Filter changelog by ${escapeHtml(extDisplay)}"`;
+        : ` class="tech-ext tech-ext--clickable" data-filter-file="${escapeHtml(extDisplay)}" title="Click to filter changelog by ${escapeHtml(extDisplay)}"`;
       const extSpan = isNoExt
         ? `<span class="tech-ext">${badgeContent}</span>`
         : `<span${extAttr}>${badgeContent}</span>`;
 
-      return `<div class="tech-bar-row" title="${detailTitle}">
+      return `<div class="tech-bar-row" title="${escapeHtml(rowTitle)}">
       ${extSpan}
       <div class="tech-bar-container"><div class="tech-bar" style="width: ${item.percent}%"></div></div>
       <span class="tech-percent">${item.percent}%</span>
@@ -598,7 +614,7 @@ function renderTabbedTechStackCard(techStackByFiles, techStackByLines) {
   const hasLines = techStackByLines && techStackByLines.length > 0;
   if (!hasFiles && !hasLines) return '';
 
-  return `<div class="card" data-tab-card>
+  return `<div class="card" data-tab-card title="Language breakdown inferred from tracked file extensions (excludes ignored files; line churn counts text files only)">
     <div class="card-header">
       <span class="card-title">🧰 Tech stack</span>
        <div class="card-tabs" role="tablist">
@@ -652,7 +668,7 @@ function renderFileLifecycleCard(lifecycle) {
     },
   ];
 
-  const renderPanel = (bucket, isBinary = false) => {
+  const renderPanel = (bucket, kindLabel = 'file operations', isBinary = false) => {
     if (!bucket || bucket.total === 0) {
       return '<div style="color: var(--fg-muted); font-size: 0.85rem; padding: 0.5rem 0;">No operations</div>';
     }
@@ -665,9 +681,10 @@ function renderFileLifecycleCard(lifecycle) {
         const isClickable = count > 0;
         const filterQuery = isBinary ? r.binaryQuery : r.query;
         const filterLabel = isBinary ? `${r.label.toLowerCase()} binary` : r.label.toLowerCase();
+        const opSummary = `${r.label}: ${formatNumber(count)} of ${formatNumber(bucket.total)} ${kindLabel} (${exactPercent}%)`;
         const clickAttrs = isClickable
-          ? ` class="bar-row bar-row--clickable" data-filter-file="${filterQuery}" title="Filter changelog by ${filterLabel} files"`
-          : ` class="bar-row"`;
+          ? ` class="bar-row bar-row--clickable" data-filter-file="${filterQuery}" title="${opSummary} — click to filter changelog by ${filterLabel} files"`
+          : ` class="bar-row" title="${opSummary}"`;
 
         return `<li${clickAttrs}>
           <span class="bar-label bar-label--wide">${r.icon} ${r.label}</span>
@@ -678,7 +695,7 @@ function renderFileLifecycleCard(lifecycle) {
       .join('\n')}\n</ul>`;
   };
 
-  return `<div class="card" data-tab-card>
+  return `<div class="card" data-tab-card title="Distribution of tracked file operations (Added, Modified, Renamed, Deleted) across non-merge commits">
     <div class="card-header">
       <span class="card-title">♻️ File lifecycle</span>
       <div class="card-tabs" role="tablist">
@@ -687,9 +704,9 @@ function renderFileLifecycleCard(lifecycle) {
         <button type="button" class="card-tab" role="tab" aria-selected="false" data-tab="binary" title="Binary file operations only">🖼️ Binary</button>
       </div>
     </div>
-    <div class="tab-panel active" data-panel="all">${renderPanel(lifecycle.all)}</div>
-    <div class="tab-panel" data-panel="text">${renderPanel(lifecycle.text)}</div>
-    <div class="tab-panel" data-panel="binary">${renderPanel(lifecycle.binary, true)}</div>
+    <div class="tab-panel active" data-panel="all">${renderPanel(lifecycle.all, 'file operations')}</div>
+    <div class="tab-panel" data-panel="text">${renderPanel(lifecycle.text, 'text file operations')}</div>
+    <div class="tab-panel" data-panel="binary">${renderPanel(lifecycle.binary, 'binary file operations', true)}</div>
   </div>`;
 }
 
@@ -841,11 +858,11 @@ function renderHeatmapHTML(groupedByDate) {
     viewsHtml += buildHeatmapViewHTML(groupedByDate, yearStart, yearEnd, yearStr, false);
   }
 
-  let html = `<div class="card" data-heatmap-card>
+  let html = `<div class="card" data-heatmap-card title="Daily commit activity calendar — click any active day to jump to its commits">
     <div class="card-header">
       <span class="card-title">🧩 Contribution Heatmap</span>
       <div class="heatmap-dropdown">
-        <button type="button" class="heatmap-select" aria-haspopup="listbox" aria-expanded="false" aria-label="Select heatmap period">
+        <button type="button" class="heatmap-select" aria-haspopup="listbox" aria-expanded="false" aria-label="Select heatmap period" title="Switch heatmap calendar range">
           <span class="heatmap-select-label">Last 365 days</span>
           <span class="heatmap-select-arrow" aria-hidden="true">▾</span>
         </button>
@@ -859,7 +876,7 @@ function renderHeatmapHTML(groupedByDate) {
       <div class="heatmap-footer">
         <span class="heatmap-period-note" data-heatmap-note>${defaultNote}</span>
         <div class="heatmap-legend">
-          <span class="heatmap-legend-release"><span class="swatch heatmap-cell--release" style="background: color-mix(in srgb, var(--added) 70%, var(--bg-soft))"></span> Release</span>
+          <span class="heatmap-legend-release" title="Day with one or more Git release tags"><span class="swatch heatmap-cell--release" style="background: color-mix(in srgb, var(--added) 70%, var(--bg-soft))"></span> Release</span>
           <span class="meta-sep">|</span>
           <span>Less</span>
           <div class="swatch" style="background: var(--bg-soft)"></div>
@@ -1087,14 +1104,14 @@ function renderChurnTimelineHTML(groupedByDate) {
   const logChart = buildChurnTimelineHTML(chronologicalCommits, maxVal, 'log');
 
   return `<div id="sec-timeline" class="section-title">📉 Code Timeline</div>
-    <div class="card" data-tab-card style="margin-bottom: 1.5rem;">
+    <div class="card" data-tab-card style="margin-bottom: 1.5rem;" title="Chronological per-commit insertions and deletions — hover a bar for details or click to jump to the commit">
       <div class="card-header">
         <span class="card-title">👨‍💻 Per-commit insertions & deletions (${formatNumber(chronologicalCommits.length)} commits)</span>
         <div class="churn-controls">
           <div class="churn-legend">
-            <span class="churn-legend-item"><i class="churn-dot churn-dot--ins"></i> Insertions</span>
-            <span class="churn-legend-item"><i class="churn-dot churn-dot--del"></i> Deletions</span>
-            <span class="churn-legend-item"><i class="churn-dot churn-dot--bin"></i> Binaries</span>
+            <span class="churn-legend-item" title="Lines added in commit"><i class="churn-dot churn-dot--ins"></i> Insertions</span>
+            <span class="churn-legend-item" title="Lines deleted in commit"><i class="churn-dot churn-dot--del"></i> Deletions</span>
+            <span class="churn-legend-item" title="Binary files changed in commit"><i class="churn-dot churn-dot--bin"></i> Binaries</span>
           </div>
           <div class="card-tabs" role="tablist">
             <button type="button" class="card-tab active" role="tab" aria-selected="true" data-tab="linear" title="Linear vertical scale">📏 Linear</button>
@@ -1114,11 +1131,12 @@ function renderContributorsCard(contributors) {
   if (!contributors || contributors.length === 0) return '';
 
   const fmt = formatNumber;
-  let html = `<div class="card"><div class="card-header"><span class="card-title">Contributors</span><span class="card-icon">👫</span></div><ul class="details-list contrib-list--scrollable">\n`;
+  let html = `<div class="card" title="Commit authors ranked by share of commits (line counts exclude ignored files and binaries)"><div class="card-header"><span class="card-title">Contributors</span><span class="card-icon">👫</span></div><ul class="details-list contrib-list--scrollable">\n`;
   contributors.forEach((c) => {
     const safeName = escapeHtml(c.name);
     const filterQuery = escapeHtml(`Author: ${c.name}`);
-    html += `<li class="contrib-item contrib-item--clickable" data-filter-file="${filterQuery}" title="Filter changelog by ${safeName}">
+    const rowTitle = `${safeName}: ${pluralize(c.commits, 'commit')} (${c.percent}% of total) — click to filter changelog`;
+    html += `<li class="contrib-item contrib-item--clickable" data-filter-file="${filterQuery}" title="${rowTitle}">
           <div class="contrib-top">
             <span class="contrib-name">${safeName}</span>
             <span class="count">${c.percent}%</span>
@@ -1165,45 +1183,55 @@ function renderCodeHygieneHTML(hygiene) {
   html += `<div class="grid grid-4">\n`;
   html += renderKPICard(
     '🎯',
-    'Median & P90 size',
+    'Commit size',
     `Med: ${fmt(hygiene.medianChurn)} <span class="meta-sep">|</span> P90: ${fmt(hygiene.p90Churn)}`,
-    `avg ${fmt(hygiene.avgChurn)} lines / commit`,
-    'Median (50th percentile) and 90th percentile text lines changed per commit',
+    `Average: ${fmt(hygiene.avgChurn)} lines per commit`,
+    'Median (50th percentile) and 90th percentile lines of code changed across commits with text changes',
   );
   html += renderKPICard(
     '🛡️',
     'Healthy review zone',
     `${hygiene.healthyPercent}%`,
-    `${fmt(hygiene.healthyCount)} of ${fmt(hygiene.codeCommitsCount)} commits ≤ 400 LOC`,
-    'Share of code commits within the Cisco / SmartBear 400 LOC review guideline',
+    `${fmt(hygiene.healthyCount)} of ${fmt(hygiene.codeCommitsCount)} commits under 400 LOC`,
+    'Share of text-changing commits within 400 lines of code',
   );
   html += renderKPICard(
     '🚨',
-    'Slop alert (> 500 LOC)',
+    'Slop alert (over 1,000 LOC)',
     pluralize(hygiene.slopCount, 'commit'),
-    `share of total churn: ${hygiene.slopChurnShare}%`,
-    'Oversized commits exceeding 500 changed lines',
+    `Share of total churn: ${hygiene.slopChurnShare}%`,
+    'Oversized commits exceeding 1,000 changed lines of code and their share of total churn',
   );
   html += renderKPICard(
     '🔬',
-    'Test coverage ratio',
-    `${hygiene.testSharePercent}%`,
-    hygiene.testChurn > 0
-      ? `in ${hygiene.testCommitsPercent}% of commits (${fmt(hygiene.testChurn)} lines)`
-      : 'no test files detected',
-    'Share of changed lines in test files vs production code',
+    'Test touch rate',
+    `${hygiene.testCommitsPercent}%`,
+    hygiene.commitsWithTests > 0
+      ? `${fmt(hygiene.commitsWithTests)} of ${fmt(hygiene.scopedCommitsCount)} commits (${hygiene.testSharePercent}% of churn)`
+      : 'No test files detected',
+    'Share of commits touching at least one test file (test/, tests/, __tests__/, *.test.*, *.spec.*) and their share of changed lines',
   );
   html += `</div>\n`;
 
   // Row 2: 3 Breakdown cards
-  const renderBucketHistogram = (title, icon, buckets, footerHtml = '') => {
+  const renderBucketHistogram = (
+    title,
+    icon,
+    buckets,
+    totalCount,
+    cardTitle,
+    formatRowTitle,
+    footerHtml = '',
+  ) => {
     const maxCount = Math.max(...buckets.map((b) => b.count));
-    let card = `<div class="card"><div class="card-header"><span class="card-title">${title}</span><span class="card-icon">${icon}</span></div><ul class="histogram-list">\n`;
+    let card = `<div class="card" title="${escapeHtml(cardTitle)}"><div class="card-header"><span class="card-title">${title}</span><span class="card-icon">${icon}</span></div><ul class="histogram-list">\n`;
     for (const b of buckets) {
       const barWidth = maxCount > 0 ? ((b.count / maxCount) * 100).toFixed(1) : 0;
       const isPeak = b.count === maxCount && maxCount > 0;
-      card += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}" title="${b.label}: ${pluralize(b.count, 'commit')} (${b.percent}%)">
-        <span class="bar-label bar-label--wide">${b.label}</span>
+      const rowTitle = formatRowTitle(b, totalCount);
+      const displayLabel = b.icon ? `${b.icon} ${b.label}` : b.label;
+      card += `<li class="bar-row${isPeak ? ' bar-row--peak' : ''}" title="${escapeHtml(rowTitle)}">
+        <span class="bar-label bar-label--wide">${displayLabel}</span>
         <div class="bar-container"><div class="bar" style="width: ${barWidth}%"></div></div>
         <span class="bar-value">${b.percent}% (${fmt(b.count)})</span>
       </li>\n`;
@@ -1212,38 +1240,39 @@ function renderCodeHygieneHTML(hygiene) {
     return card;
   };
 
-  const scopeFooter = `<div class="card-sub-footer">Median scope: <strong>${pluralize(hygiene.medianScope, 'file')}</strong> · P90: <strong>${pluralize(hygiene.p90Scope, 'file')}</strong></div>`;
-
-  const prodTestRows = [
-    {
-      label: 'Production',
-      percent: hygiene.prodSharePercent,
-      lines: hygiene.prodChurn,
-      barClass: '',
-    },
-    {
-      label: 'Tests',
-      percent: hygiene.testSharePercent,
-      lines: hygiene.testChurn,
-      barClass: 'lifecycle-bar--added',
-    },
-  ];
-  const prodTestFooter = `<div class="card-sub-footer">Commits touching tests: <strong>${fmt(hygiene.commitsWithTests)} / ${fmt(hygiene.scopedCommitsCount)}</strong> (${hygiene.testCommitsPercent}%)</div>`;
-
-  let prodTestCard = `<div class="card"><div class="card-header"><span class="card-title">Prod vs Test churn</span><span class="card-icon">🧪</span></div><ul class="histogram-list">\n`;
-  for (const r of prodTestRows) {
-    prodTestCard += `<li class="bar-row" title="${r.label}: ${pluralize(r.lines, 'line')} (${r.percent}%)">
-      <span class="bar-label bar-label--wide">${r.label}</span>
-      <div class="bar-container"><div class="bar ${r.barClass}" style="width: ${r.percent}%"></div></div>
-      <span class="bar-value">${r.percent}% (${fmt(r.lines)})</span>
-    </li>\n`;
-  }
-  prodTestCard += `</ul>${prodTestFooter}</div>\n`;
+  const scopeFooter = `<div class="card-sub-footer" title="Median and 90th percentile of distinct tracked files touched per commit">Median scope: <strong>${pluralize(hygiene.medianScope, 'file')}</strong> · P90: <strong>${pluralize(hygiene.p90Scope, 'file')}</strong></div>`;
+  const natureFooter = `<div class="card-sub-footer" title="Changed text lines split between production code and test files">Prod vs Test churn: <strong>${hygiene.prodSharePercent}%</strong> prod · <strong>${hygiene.testSharePercent}%</strong> tests</div>`;
 
   html += `<div class="grid grid-3">\n`;
-  html += renderBucketHistogram('Commit size distribution', '📊', hygiene.sizeBuckets);
-  html += renderBucketHistogram('Commit scope', '🧭', hygiene.scopeBuckets, scopeFooter);
-  html += prodTestCard;
+  html += renderBucketHistogram(
+    'Commit size distribution',
+    '📊',
+    hygiene.sizeBuckets,
+    hygiene.codeCommitsCount,
+    'Commits with text changes grouped by total lines of code changed',
+    (b, total) =>
+      `${fmt(b.count)} of ${fmt(total)} commits (${b.percent}%) with ${b.label} changed lines`,
+  );
+  html += renderBucketHistogram(
+    'Commit scope',
+    '🧭',
+    hygiene.scopeBuckets,
+    hygiene.scopedCommitsCount,
+    'Commits grouped by number of distinct tracked files touched',
+    (b, total) =>
+      `${fmt(b.count)} of ${fmt(total)} commits (${b.percent}%) with ${b.label} changed`,
+    scopeFooter,
+  );
+  html += renderBucketHistogram(
+    'Commit nature',
+    '🧬',
+    hygiene.natureBuckets || [],
+    hygiene.codeCommitsCount,
+    'Commits classified by direction of text changes: pure additions, mixed edits, or pure deletions',
+    (b, total) =>
+      `${b.label} (${b.hint}): ${fmt(b.count)} of ${fmt(total)} commits (${b.percent}%)`,
+    natureFooter,
+  );
   html += `</div>\n`;
 
   return html;
@@ -1296,7 +1325,9 @@ function renderOverviewHTML({
     'Record by commits',
     pluralize(stats.recordCommitsCount, 'commit'),
     `on ${stats.recordCommitsDate}`,
-    `Click to jump to ${stats.recordCommitsDate}`,
+    stats.recordCommitsDate
+      ? `Single day with the most commits — click to jump to ${stats.recordCommitsDate}`
+      : '',
     stats.recordCommitsDate,
   );
   html += renderKPICard(
@@ -1304,7 +1335,9 @@ function renderOverviewHTML({
     'Record by churn',
     `<span class="positive">+${fmt(stats.recordCodeIns)}</span> / <span class="negative">-${fmt(stats.recordCodeDel)}</span>`,
     `on ${stats.recordCodeDate}`,
-    `Click to jump to ${stats.recordCodeDate}`,
+    stats.recordCodeDate
+      ? `Single day with the highest total lines changed in tracked text files — click to jump to ${stats.recordCodeDate}`
+      : '',
     stats.recordCodeDate,
   );
   html += renderKPICard(
@@ -1315,7 +1348,7 @@ function renderOverviewHTML({
       ? `<span class="kpi-sub-subject">${escapeHtml(largestCommit.subject)}</span><span class="kpi-sub-date">on ${largestCommit.date}</span>`
       : '',
     largestCommit
-      ? `${largestCommit.subject} (${largestCommit.date}) — click to filter & view`
+      ? `Single commit with the highest total lines changed: ${largestCommit.subject} (${largestCommit.date}) — click to filter & view`
       : '',
     largestCommit ? largestCommit.date : '',
     largestCommit ? largestCommit.subject : '',
@@ -1327,7 +1360,9 @@ function renderOverviewHTML({
     widestCommit
       ? `<span class="kpi-sub-subject">${escapeHtml(widestCommit.subject)}</span><span class="kpi-sub-date">on ${widestCommit.date}</span>`
       : '',
-    widestCommit ? `${widestCommit.subject} (${widestCommit.date}) — click to filter & view` : '',
+    widestCommit
+      ? `Single commit touching the most distinct tracked files: ${widestCommit.subject} (${widestCommit.date}) — click to filter & view`
+      : '',
     widestCommit ? widestCommit.date : '',
     widestCommit ? widestCommit.subject : '',
   );
@@ -1344,6 +1379,9 @@ function renderOverviewHTML({
     'Repo age',
     pluralize(stats.repoAge, 'day'),
     `since ${stats.trueFirstDate}`,
+    stats.trueFirstDate
+      ? `Calendar days elapsed since the first commit (${stats.trueFirstDate}) as of report generation`
+      : '',
   );
   const gapSub =
     stats.longestGapLength > 0
@@ -1354,6 +1392,7 @@ function renderOverviewHTML({
     'Streaks & Gaps',
     `Max: ${stats.maxStreakLength}d <span class="meta-sep">|</span> Cur: ${stats.currentStreak}d`,
     gapSub,
+    `Max: longest run of consecutive days with commits; Cur: current active streak as of report generation`,
   );
   const isFiltered = Boolean(args?.since || args?.until || args?.author || args?.path);
   const activeDaysSub = `${stats.activityPercent}% of ${isFiltered ? 'filtered' : 'full'} period (${stats.firstDate} — ${stats.lastDate})`;
@@ -1362,12 +1401,14 @@ function renderOverviewHTML({
     'Active days',
     `${stats.activeDays} / ${stats.totalCalendarDays}`,
     activeDaysSub,
+    'Calendar days with at least 1 commit vs total calendar days in the analyzed period',
   );
   html += renderKPICard(
     '⚡',
     'Avg per active day',
     `<span class="positive">+${fmt(stats.avgPerActiveDayIns)}</span> / <span class="negative">-${fmt(stats.avgPerActiveDayDel)}</span>`,
-    `avg ${stats.avgCommitsPerActiveDay} commits / day`,
+    `Average ${stats.avgCommitsPerActiveDay} commits / day`,
+    'Average lines added/deleted and commits made on days with at least 1 commit',
   );
   html += `</div>`;
 
@@ -1432,8 +1473,8 @@ function renderReleasesHTML(releases) {
 
   releases.forEach((rel) => {
     const badgeHtml = rel.isUnreleased
-      ? `<span class="release-title">🚧 Unreleased</span>`
-      : `<span class="release-title">🏷️ ${escapeHtml(rel.name)}</span>`;
+      ? `<span class="release-title" title="Commits made after the latest Git tag">🚧 Unreleased</span>`
+      : `<span class="release-title" title="Commits included in release ${escapeHtml(rel.name)}">🏷️ ${escapeHtml(rel.name)}</span>`;
 
     const rangeStr =
       rel.firstDate && rel.lastDate && rel.firstDate !== rel.lastDate
@@ -1463,7 +1504,7 @@ function renderReleasesHTML(releases) {
       .join('\n');
 
     html += `<details id="${releaseId}" class="changelog-day release-card">\n`;
-    html += `<summary class="day-summary release-summary">
+    html += `<summary class="day-summary release-summary" title="Click to expand or collapse commits in this release">
           <div class="day-summary-content">
             <div class="day-summary-date">${badgeHtml} ${dateHtml}</div>
             <div class="day-summary-meta">
@@ -1500,7 +1541,7 @@ function renderTagsBarHTML(tagsList) {
     .join('\n');
 
   return `<details class="tags-bar">
-      <summary class="tags-summary" title="Click to expand/collapse all releases">
+      <summary class="tags-summary">
         <span class="tags-bar-label">Releases (${formatNumber(tagsList.length)}):</span>
         <div class="tags-pills">${pillsHtml}</div>
       </summary>

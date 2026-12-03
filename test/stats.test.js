@@ -545,23 +545,23 @@ describe('Code Hygiene', () => {
         ]),
       }),
       makeCommit({
-        insertions: 600,
+        insertions: 1000,
         deletions: 100,
         trackedFiles: ['src/big.js'],
-        fileDeltas: new Map([['src/big.js', { ins: 600, del: 100, binary: false, status: 'A' }]]),
+        fileDeltas: new Map([['src/big.js', { ins: 1000, del: 100, binary: false, status: 'A' }]]),
       }),
     ];
 
     const hygiene = calculateCodeHygiene(groupCommitsByDate(commits));
     assert.equal(hygiene.codeCommitsCount, 3);
     assert.equal(hygiene.medianChurn, 150);
-    assert.equal(hygiene.p90Churn, 700);
+    assert.equal(hygiene.p90Churn, 1100);
     assert.equal(hygiene.healthyCount, 2);
     assert.equal(hygiene.healthyPercent, '67');
     assert.equal(hygiene.slopCount, 1);
-    assert.equal(hygiene.slopChurnShare, '80');
+    assert.equal(hygiene.slopChurnShare, '86');
     assert.equal(hygiene.testChurn, 30);
-    assert.equal(hygiene.prodChurn, 850);
+    assert.equal(hygiene.prodChurn, 1250);
     assert.equal(hygiene.commitsWithTests, 1);
     assert.equal(hygiene.medianScope, 1);
   });

@@ -353,16 +353,27 @@ function renderCodeHygieneLine(hygiene, fmt) {
   const scopeDistStr = hygiene.scopeBuckets
     ? hygiene.scopeBuckets.map((b) => `${b.label}: ${b.percent}% (${fmt(b.count)})`).join(' · ')
     : '';
+  const natureDistStr = hygiene.natureBuckets
+    ? hygiene.natureBuckets
+        .map(
+          (b) =>
+            `${b.icon ? `${b.icon} ` : ''}${b.label} (${b.hint}): ${b.percent}% (${fmt(b.count)})`,
+        )
+        .join(' · ')
+    : '';
 
   let md = `* 🧼 **Code hygiene:**\n`;
   md += `  - 🎯 **Commit size:** Median **${fmt(hygiene.medianChurn)}** · P90 **${fmt(hygiene.p90Churn)}** lines (avg ${fmt(hygiene.avgChurn)})\n`;
   md += `  - 🛡️ **Healthy review zone (≤ 400 LOC):** **${hygiene.healthyPercent}%** (${fmt(hygiene.healthyCount)} of ${fmt(hygiene.codeCommitsCount)} commits)\n`;
-  md += `  - 🚨 **Slop alert (> 500 LOC):** **${pluralize(hygiene.slopCount, 'commit')}** (${hygiene.slopChurnShare}% of total churn)\n`;
+  md += `  - 🚨 **Slop alert (> 1,000 LOC):** **${pluralize(hygiene.slopCount, 'commit')}** (${hygiene.slopChurnShare}% of total churn)\n`;
   if (sizeDistStr) {
-    md += `  - 📊 **Size distribution:** ${sizeDistStr}\n`;
+    md += `  - 📊 **Size distribution (LOC):** ${sizeDistStr}\n`;
   }
   md += `  - 🧭 **Commit scope:** Median **${pluralize(hygiene.medianScope, 'file')}** · P90 **${pluralize(hygiene.p90Scope, 'file')}**${scopeDistStr ? ` (${scopeDistStr})` : ''}\n`;
-  md += `  - 🧪 **Prod vs Test churn:** **${hygiene.prodSharePercent}%** prod (${fmt(hygiene.prodChurn)}) / **${hygiene.testSharePercent}%** tests (${fmt(hygiene.testChurn)}) — tests touched in **${hygiene.testCommitsPercent}%** of commits\n`;
+  if (natureDistStr) {
+    md += `  - 🧬 **Commit nature:** ${natureDistStr}\n`;
+  }
+  md += `  - 🔬 **Test touch rate:** **${hygiene.testCommitsPercent}%** of commits (${fmt(hygiene.commitsWithTests)} of ${fmt(hygiene.scopedCommitsCount)}) — **${hygiene.prodSharePercent}%** prod (${fmt(hygiene.prodChurn)}) / **${hygiene.testSharePercent}%** tests (${fmt(hygiene.testChurn)})\n`;
   return md;
 }
 
