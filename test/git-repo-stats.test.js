@@ -20,6 +20,8 @@ describe('parseArgs', () => {
     assert.deepEqual(parseArgs([]), {
       since: null,
       until: null,
+      author: null,
+      path: null,
       html: config.defaults.html,
       md: config.defaults.md,
       changelog: config.defaults.changelog,
@@ -135,6 +137,18 @@ describe('parseArgs', () => {
     assert.equal(args3.html, false);
     assert.equal(args3.md, false);
     assert.equal(args3.changelog, false);
+  });
+
+  test('supports author and path flags', () => {
+    const args1 = parseArgs(['--author=Alice', '--path=src/']);
+    assert.equal(args1.author, 'Alice');
+    assert.equal(args1.path, 'src/');
+
+    const args2 = parseArgs(['--author']);
+    assert.equal(args2.author, null);
+
+    const args3 = parseArgs(['--path']);
+    assert.equal(args3.path, null);
   });
 });
 

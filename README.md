@@ -64,6 +64,10 @@ repo-stats --no-html --md
 repo-stats --since=2026-01-01 --until=2026-12-31 --out=reports --open
 repo-stats --since 2026-01-01 --out reports
 
+# Filter by date range, author, or subdirectory
+repo-stats --since=2026-01-01 --until=2026-12-31 --out=reports --open
+repo-stats --author="Alice" --path=src/
+
 # Analyze a specific repository
 repo-stats /path/to/target-repo
 ```

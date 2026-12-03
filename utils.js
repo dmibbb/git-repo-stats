@@ -186,6 +186,8 @@ Options:
   --no-changelog       Disable release changelog generation
   --since=YYYY-MM-DD   Filter commits starting from this date
   --until=YYYY-MM-DD   Filter commits up to this date
+  --author=NAME        Filter commits by author name or regex pattern
+  --path=SUBDIR        Filter commits touching a specific directory or file path
   --out=DIR            Custom output directory for generated reports
   --open               Open generated HTML dashboard in default browser
   -h, --help           Show this help message and exit

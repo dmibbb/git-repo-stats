@@ -348,13 +348,15 @@ function renderKPICard(icon, title, value, sub, subTitle = '', targetDate = '', 
  * Renders the centered hero dashboard header with full vs filtered period badges.
  */
 function renderHeader(repoName, stats, generatedAt, args = {}) {
-  const isFiltered = Boolean(args.since || args.until);
+  const isFiltered = Boolean(args.since || args.until || args.author || args.path);
   let periodHtml;
 
   if (isFiltered) {
     const filterParts = [];
     if (args.since) filterParts.push(`since ${escapeHtml(args.since)}`);
     if (args.until) filterParts.push(`until ${escapeHtml(args.until)}`);
+    if (args.author) filterParts.push(`author: ${escapeHtml(args.author)}`);
+    if (args.path) filterParts.push(`path: ${escapeHtml(args.path)}`);
     const filterLabel = filterParts.join(', ');
 
     periodHtml = `
@@ -1252,7 +1254,7 @@ function renderOverviewHTML({
     `Max: ${stats.maxStreakLength}d <span class="meta-sep">|</span> Cur: ${stats.currentStreak}d`,
     gapSub,
   );
-  const isFiltered = Boolean(args?.since || args?.until);
+  const isFiltered = Boolean(args?.since || args?.until || args?.author || args?.path);
   const activeDaysSub = `${stats.activityPercent}% of ${isFiltered ? 'filtered' : 'full'} period (${stats.firstDate} — ${stats.lastDate})`;
   html += renderKPICard(
     '📆',

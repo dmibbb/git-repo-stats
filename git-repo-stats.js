@@ -24,6 +24,7 @@
  *   node git-repo-stats.js --changelog        # Generates repo-stats-changelog.md
  *   node git-repo-stats.js --no-html --md     # Override config.js defaults using negative flags
  *   node git-repo-stats.js --since=2026-01-01 --until=2026-11-17
+ *   node git-repo-stats.js --author="Alice" --path=src/
  *   node git-repo-stats.js --out=reports      # Save to ./reports/
  *   node git-repo-stats.js --open             # Open generated HTML in default browser
  *   node git-repo-stats.js /path/to/repo      # Analyze a specific git repository
@@ -83,7 +84,7 @@ const {
 const { renderOverviewHTML, renderChangelogHTML, wrapInHTMLTemplate } = require('./render-html');
 const config = require('./config');
 
-const VALUE_FLAGS = new Set(['since', 'until', 'out']);
+const VALUE_FLAGS = new Set(['since', 'until', 'out', 'author', 'path']);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isValidDate = (s) => {
   if (!DATE_RE.test(s)) return false;
@@ -102,6 +103,8 @@ function parseArgs(argv) {
   const args = {
     since: null,
     until: null,
+    author: null,
+    path: null,
     html: config.defaults.html,
     md: config.defaults.md,
     changelog: config.defaults.changelog,
@@ -154,6 +157,20 @@ function parseArgs(argv) {
             );
           } else {
             args.until = value;
+          }
+          break;
+        case 'author':
+          if (!value) {
+            console.warn('⚠️  Ignoring --author: no author name or pattern provided.');
+          } else {
+            args.author = value;
+          }
+          break;
+        case 'path':
+          if (!value) {
+            console.warn('⚠️  Ignoring --path: no subdirectory or file path provided.');
+          } else {
+            args.path = value;
           }
           break;
         case 'html':
@@ -285,13 +302,18 @@ function validateRepoPath(repoPath) {
 }
 
 function fetchAndParseCommits(repoPath, args) {
+  const filters = [];
   if (args.since || args.until) {
-    const range = [args.since, args.until].filter(Boolean).join(' — ');
-    logStep(`📅 Filtering by period: ${range}`);
+    filters.push(`period: ${[args.since, args.until].filter(Boolean).join(' — ')}`);
+  }
+  if (args.author) filters.push(`author: "${args.author}"`);
+  if (args.path) filters.push(`path: "${args.path}"`);
+  if (filters.length > 0) {
+    logStep(`🔍 Filtering by ${filters.join(', ')}`);
   }
 
   startStep('⏳ Fetching git log history...');
-  const rawLog = fetchRawGitLog(repoPath, args.since, args.until);
+  const rawLog = fetchRawGitLog(repoPath, args.since, args.until, args.author, args.path);
   endStep();
 
   startStep('⚙️  Parsing commits and file stats...');
@@ -302,7 +324,7 @@ function fetchAndParseCommits(repoPath, args) {
 }
 
 function collectStatistics(commits, repoPath, args = {}) {
-  const isFiltered = Boolean(args.since || args.until);
+  const isFiltered = Boolean(args.since || args.until || args.author || args.path);
   const repoBounds = isFiltered ? fetchRepoDateBounds(repoPath) : null;
   const groupedByDate = groupCommitsByDate(commits);
 

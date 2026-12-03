@@ -6,9 +6,9 @@ const FIELD_SEP = '\x1f';
 
 /**
  * Executes git log and returns raw output.
- * Supports optional --since and --until filters.
+ * Supports optional --since, --until, --author, and -- <path> filters.
  */
-function fetchRawGitLog(repoPath, since, until) {
+function fetchRawGitLog(repoPath, since, until, author = null, subPath = null) {
   const args = [
     '-c',
     'core.quotepath=false',
@@ -23,6 +23,8 @@ function fetchRawGitLog(repoPath, since, until) {
 
   if (since) args.push(`--since=${since}`);
   if (until) args.push(`--until=${until}`);
+  if (author) args.push('--regexp-ignore-case', `--author=${author}`);
+  if (subPath) args.push('--', subPath);
 
   try {
     return execFileSync('git', args, {

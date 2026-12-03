@@ -367,8 +367,12 @@ function renderOverview(
     legacyFiles = [],
     args = {},
   } = extra;
-  const isFiltered = Boolean(args.since || args.until);
-  const periodTag = isFiltered ? 'Filtered' : 'Full history';
+  const isFiltered = Boolean(args.since || args.until || args.author || args.path);
+  const filterDetails = [];
+  if (args.author) filterDetails.push(`author: ${escapePipe(args.author)}`);
+  if (args.path) filterDetails.push(`path: ${escapePipe(args.path)}`);
+  const filterNote = filterDetails.length > 0 ? ` [${filterDetails.join(', ')}]` : '';
+  const periodTag = isFiltered ? `Filtered${filterNote}` : 'Full history';
   const fullRepoSuffix =
     isFiltered && stats.trueFirstDate
       ? ` | Full repo: ${stats.trueFirstDate} — ${stats.trueLastDate}`

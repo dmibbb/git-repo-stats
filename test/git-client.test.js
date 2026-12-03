@@ -320,4 +320,42 @@ describe('fetchRawGitLog', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('filters commits by author and subdirectory path', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'git-filter-'));
+    const git = (args, authorName = 'Alice') =>
+      execFileSync('git', args, {
+        cwd: tmpDir,
+        stdio: 'pipe',
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: authorName,
+          GIT_AUTHOR_EMAIL: `${authorName.toLowerCase()}@example.com`,
+          GIT_COMMITTER_NAME: authorName,
+          GIT_COMMITTER_EMAIL: `${authorName.toLowerCase()}@example.com`,
+        },
+      });
+
+    try {
+      git(['init']);
+      fs.mkdirSync(path.join(tmpDir, 'src'));
+      fs.writeFileSync(path.join(tmpDir, 'src', 'app.js'), '1\n');
+      git(['add', '.']);
+      git(['commit', '-m', 'feat: alice src'], 'Alice');
+
+      fs.writeFileSync(path.join(tmpDir, 'README.md'), 'doc\n');
+      git(['add', '.']);
+      git(['commit', '-m', 'docs: bob readme'], 'Bob');
+
+      const byAuthor = parseRawLog(fetchRawGitLog(tmpDir, null, null, 'alice', null));
+      assert.equal(byAuthor.length, 1);
+      assert.equal(byAuthor[0].subject, 'feat: alice src');
+
+      const byPath = parseRawLog(fetchRawGitLog(tmpDir, null, null, null, 'README.md'));
+      assert.equal(byPath.length, 1);
+      assert.equal(byPath[0].subject, 'docs: bob readme');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

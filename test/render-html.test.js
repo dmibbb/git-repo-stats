@@ -311,6 +311,22 @@ describe('renderHeader', () => {
     assert.match(html, /Full repo/);
   });
 
+  test('shows filtered badge when author and path provided', () => {
+    const html = renderHeader(
+      'repo',
+      {
+        firstDate: '2026-01-01',
+        lastDate: '2026-11-20',
+        trueFirstDate: '2025-01-01',
+        trueLastDate: '2026-11-20',
+      },
+      '2026-11-21',
+      { author: 'Alice', path: 'src/' },
+    );
+    assert.ok(html.includes('Filtered (author: Alice, path: src/)'));
+    assert.match(html, /Full repo/);
+  });
+
   test('shows full history badge when no filters', () => {
     const html = renderHeader(
       'repo',
