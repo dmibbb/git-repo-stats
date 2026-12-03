@@ -1,3 +1,28 @@
+## v1.0.2
+
+**Released on 2026/12/03**
+
+### Features & Analytics
+
+- **Code Hygiene section:** Added anti-slop analytics, including median & P90 commit size (LOC), healthy review zone share, slop alert, test touch rate, commit size distribution, commit scope, and commit nature.
+- **Commit filtering:** Added case-insensitive author filtering (`--author=NAME`) and subdirectory/file path filtering (`--path=SUBDIR`).
+- **Negative CLI format flags:** Added `--no-html`, `--no-md`, and `--no-changelog` to override `config.js` defaults.
+- **Contribution Heatmap improvements:** Highlighted release dates directly on heatmap cells and added an explicit active period range note in the footer.
+
+### Fixes & UI Polish
+
+- **Relative file links with `--out=DIR`:** Resolved file hrefs in HTML and Markdown reports relative to the custom output directory (`../...` or `file://` across Windows drives).
+- **Dashboard section order & icon deduplication:** Reordered sections logically and eliminated duplicate emojis.
+- **Comprehensive metric tooltips & 2-state theme toggle:** Added descriptive tooltips across the dashboard; simplified the theme switcher to a 2-state `Dark ↔ Light` toggle.
+- **Binary file lifecycle filtering:** Filtered binary rows in `File lifecycle` using `(binary)` status tags.
+- **Scrollable monthly histogram:** Capped `Activity by month` height with vertical scrolling and a `Peak month` footer when history spans more than 12 months.
+
+### Tooling
+
+- **Synthetic test repository generator:** Added `scripts/generate-test-repo.js` for manual QA and layout verification.
+
+---
+
 ## v1.0.1
 
 **Released on 2026/11/26**

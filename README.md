@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="javaScript"/>
   <img src="https://img.shields.io/badge/Node.js-6DA55F?logo=node.js&logoColor=white" alt="Node.js"/>
   <img src="https://img.shields.io/badge/License-GPLv3-blue" alt="License GPL-3.0"/>
-  <img src="https://img.shields.io/badge/Version-1.0.1-green" alt="Version 1.0.1"/>
+  <img src="https://img.shields.io/badge/Version-1.0.2-green" alt="Version 1.0.2"/>
 </p>
 
 [![Demo](https://img.shields.io/badge/GitHub-Demo-green?logo=github)](https://dmibbb.github.io/git-repo-stats/repo-stats.html)
@@ -17,7 +17,7 @@
 
 ### ✨ Key Features
 
-- **Interactive HTML Dashboard:** KPI cards, 6-metric volume banner, GitHub-style contribution heatmap with year selector, SVG code churn timeline (Linear / Log scales), release notes with one-click copy, sticky TOC, live search, print styles, and Light/Dark/System theme toggle.
+- **Interactive HTML Dashboard:** KPI cards, 6-metric volume banner, GitHub-style contribution heatmap with year selector, SVG code churn timeline (Linear / Log scales), release notes with one-click copy, sticky TOC, live search, print styles, and Light/Dark theme toggle.
 - **Comprehensive Markdown Report:** Collapsible `<details>` sections for both **Releases & Tags** and daily **Changelog Details**, ASCII activity histograms (time of day, weekday, month), churn hotspots, legacy files, file lifecycle breakdown, and contributors.
 - **Repository Overview:** Repo age, active days ratio, current & max streaks, longest gaps, commit/churn records, and dual tech stack rankings (by file touches and by lines changed) with inline SVG language icons.
 - **Smart Filtering:** Automatically excludes lock files (`package-lock.json`, `yarn.lock`, `Cargo.lock`, etc.), build folders (`dist/`, `build/`, `vendor/`, etc.), and minified/map assets from statistics while keeping them visible in commit tables.

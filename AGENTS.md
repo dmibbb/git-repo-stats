@@ -1,7 +1,7 @@
 # Project Context: git-repo-stats
 
-> **Last Updated:** 2026-11-29
-> **Current Phase / Version:** v1.0.1 (Stable / Maintenance)
+> **Last Updated:** 2026-12-03
+> **Current Phase / Version:** v1.0.2 (Released)
 
 ---
 
@@ -35,17 +35,19 @@
 
 ```text
 git-repo-stats/
-├── config.js            # All default constants (limits, separators, top counts)
-├── git-repo-stats.js    # CLI entry point, flag parsing, orchestration
-├── git-client.js        # Shells out to git (execFileSync) and parses raw log
-├── stats.js             # Pure aggregation functions (KPIs, streaks, releases, distributions)
-├── render-html.js       # Pure HTML dashboard renderer
-├── render-md.js         # Pure Markdown renderer
-├── repo-stats-client.js # Browser-side JS (theme, debounced search, tabs, dropdown, deep links)
-├── repo-stats.css       # Dashboard styles (light/dark/print, content-visibility: auto)
-├── utils.js             # Shared helpers (UTC dates, path normalization, HTML/MD escaping)
-├── lang-icons.js        # Inline SVG icons for 21 languages (+ 31 extension aliases)
-└── test/*.test.js       # Unit and edge-case tests via node:test
+├── config.js                 # All default constants (limits, separators, top counts)
+├── git-repo-stats.js         # CLI entry point, flag parsing, orchestration
+├── git-client.js             # Shells out to git (execFileSync) and parses raw log
+├── stats.js                  # Pure aggregation functions (KPIs, streaks, releases, distributions)
+├── render-html.js            # Pure HTML dashboard renderer
+├── render-md.js              # Pure Markdown renderer
+├── repo-stats-client.js      # Browser-side JS (theme, debounced search, tabs, dropdown, deep links)
+├── repo-stats.css            # Dashboard styles (light/dark/print, content-visibility: auto)
+├── utils.js                  # Shared helpers (UTC dates, path normalization, HTML/MD escaping)
+├── lang-icons.js             # Inline SVG icons for 21 languages (+ 31 extension aliases)
+├── scripts/
+│   └── generate-test-repo.js # Synthetic test repository generator
+└── test/*.test.js            # Unit and edge-case tests via node:test
 ```
 
 ---
@@ -59,9 +61,13 @@ git-repo-stats/
   - Keep the **ignored files contract**: lock files, `dist/`, `build/`, `*.min.js`, and generated `repo-stats.*` reports are excluded from stats but MUST remain visible in commit tables (`*` in MD, `(ignored)` in HTML).
   - Use UTC dates internally (`Date.UTC`, `getUTCFullYear`) to prevent DST bugs.
 - **UI & Emoji Rules to Preserve:**
-  - **Section titles (`.section-title`):** emoji on the left, matching 1:1 with Sticky TOC links.
+  - **Section titles (`.section-title`):** emoji on the left, matching 1:1 with Sticky TOC links (`Files & Tech Stack` -> `Records` -> `Code Hygiene` -> `Activity Patterns` -> `Contribution` -> `Code Timeline` -> `Releases & Tags` -> `Changelog Details`).
+  - **Unique icons:** Keep emojis distinct across section headers, the volume banner, cards, and tabs.
   - **Cards without header controls:** large right-aligned `.card-icon` (`1.7rem`), plain text `.card-title`.
   - **Cards with header controls (tabs, `.heatmap-dropdown`, chart legend):** inline emoji on the left inside `.card-title` (no duplicate emoji on neighboring cards in the same row).
+  - **Search-sensitive labels:** NEVER add emojis inside `.delta-breakdown` (`Added:`, `Modified:`, `Renamed:`, `Deleted:`) or `.commit-author` (`Author:`), as click-to-filter matches against `row.textContent`.
+  - **Theme toggle:** 2-state `Dark <-> Light` switcher in `repo-stats-client.js` (CSS `@media (prefers-color-scheme: dark)` handles initial load when `localStorage` is unset).
+  - Keep `min-width: 0` on `.card` and `.kpi-sub-subject` / `.kpi-sub-date` so long commit subjects truncate cleanly without hiding dates.
   - **Search-sensitive labels:** NEVER add emojis inside `.delta-breakdown` (`Added:`, `Modified:`, `Renamed:`, `Deleted:`) or `.commit-author` (`Author:`), as click-to-filter matches against `row.textContent`.
   - Keep `min-width: 0` on `.card` and `.kpi-sub-subject` / `.kpi-sub-date` so long commit subjects truncate cleanly without hiding dates.
 
@@ -76,6 +82,7 @@ git-repo-stats/
 | `render-html.js` DOM or `data-*` attributes         | `repo-stats-client.js` selectors (`data-date`, `data-files`, `data-filter-file`, `data-release-id`, `data-tab`, `data-panel`, `data-heatmap-view`) |
 | `repo-stats.css` class names                        | Both `render-html.js` and `repo-stats-client.js`                                                                                                   |
 | `config.js` defaults / `package.json` engines       | `test/git-repo-stats.test.js`, `utils.js` re-exports, `README.md`, `printHelp()`                                                                   |
+| `render-html.js` (new sections)                     | update `<nav class="sticky-toc">`                                                                                                                  |
 
 ---
 
