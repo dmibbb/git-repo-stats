@@ -54,6 +54,8 @@ const SUBJECTS = [
 
 const PNG_1X1_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const PNG_1X1_ALT_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 function parseCliArgs(argv) {
   const options = {
@@ -180,6 +182,8 @@ function buildRichPreset(repoDir, totalCommits) {
   writeRepoFile(repoDir, 'legacy/initial-config.json', '{\n  "legacy": true\n}\n');
   writeRepoFile(repoDir, 'src/will-be-renamed.js', 'export const oldName = true;\n');
   writeRepoFile(repoDir, 'src/temp-scratch.js', 'console.log("temporary");\n');
+  writeRepoFile(repoDir, 'assets/logo-draft.png', Buffer.from(PNG_1X1_BASE64, 'base64'));
+  writeRepoFile(repoDir, 'assets/legacy-splash.png', Buffer.from(PNG_1X1_BASE64, 'base64'));
   git(['add', '.']);
   git(['commit', '-m', 'chore: bootstrap repository structure'], {
     author: AUTHORS[0],
@@ -196,11 +200,24 @@ function buildRichPreset(repoDir, totalCommits) {
     const author = AUTHORS[i % AUTHORS.length];
 
     // Special milestone commits
+    if (i === Math.floor(totalCommits * 0.15)) {
+      // Modify binary asset
+      writeRepoFile(repoDir, 'assets/logo-draft.png', Buffer.from(PNG_1X1_ALT_BASE64, 'base64'));
+      git(['add', 'assets/logo-draft.png']);
+      git(['commit', '-m', 'chore(assets): update draft logo binary'], {
+        author,
+        isoDate,
+      });
+      continue;
+    }
+
     if (i === Math.floor(totalCommits * 0.25)) {
-      // Rename & delete files to test File Lifecycle and Legacy exclusion
+      // Rename & delete text + binary files to test File Lifecycle and Legacy exclusion
       git(['mv', 'src/will-be-renamed.js', 'src/renamed-module.js']);
       git(['rm', 'src/temp-scratch.js']);
-      git(['commit', '-m', 'refactor: rename module and remove scratch file'], {
+      git(['mv', 'assets/logo-draft.png', 'assets/logo-final.png']);
+      git(['rm', 'assets/legacy-splash.png']);
+      git(['commit', '-m', 'refactor: rename modules/assets and remove scratch files'], {
         author,
         isoDate,
       });

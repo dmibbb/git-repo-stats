@@ -623,6 +623,7 @@ function renderFileLifecycleCard(lifecycle) {
       icon: '➕',
       label: 'Added',
       query: 'Added:',
+      binaryQuery: '(binary) (added)',
       barClass: 'lifecycle-bar--added',
     },
     {
@@ -630,6 +631,7 @@ function renderFileLifecycleCard(lifecycle) {
       icon: '✏️',
       label: 'Modified',
       query: 'Modified:',
+      binaryQuery: '(binary)',
       barClass: 'lifecycle-bar--modified',
     },
     {
@@ -637,6 +639,7 @@ function renderFileLifecycleCard(lifecycle) {
       icon: '↪️',
       label: 'Renamed',
       query: 'Renamed:',
+      binaryQuery: '(binary) (renamed)',
       barClass: 'lifecycle-bar--renamed',
     },
     {
@@ -644,11 +647,12 @@ function renderFileLifecycleCard(lifecycle) {
       icon: '🗑️',
       label: 'Deleted',
       query: 'Deleted:',
+      binaryQuery: '(binary) (deleted)',
       barClass: 'lifecycle-bar--deleted',
     },
   ];
 
-  const renderPanel = (bucket) => {
+  const renderPanel = (bucket, isBinary = false) => {
     if (!bucket || bucket.total === 0) {
       return '<div style="color: var(--fg-muted); font-size: 0.85rem; padding: 0.5rem 0;">No operations</div>';
     }
@@ -659,8 +663,10 @@ function renderFileLifecycleCard(lifecycle) {
         const exactPercent = bucket.total > 0 ? ((count / bucket.total) * 100).toFixed(1) : '0';
         const percent = Math.round(Number(exactPercent));
         const isClickable = count > 0;
+        const filterQuery = isBinary ? r.binaryQuery : r.query;
+        const filterLabel = isBinary ? `${r.label.toLowerCase()} binary` : r.label.toLowerCase();
         const clickAttrs = isClickable
-          ? ` class="bar-row bar-row--clickable" data-filter-file="${r.query}" title="Filter changelog by ${r.label.toLowerCase()} files"`
+          ? ` class="bar-row bar-row--clickable" data-filter-file="${filterQuery}" title="Filter changelog by ${filterLabel} files"`
           : ` class="bar-row"`;
 
         return `<li${clickAttrs}>
@@ -683,7 +689,7 @@ function renderFileLifecycleCard(lifecycle) {
     </div>
     <div class="tab-panel active" data-panel="all">${renderPanel(lifecycle.all)}</div>
     <div class="tab-panel" data-panel="text">${renderPanel(lifecycle.text)}</div>
-    <div class="tab-panel" data-panel="binary">${renderPanel(lifecycle.binary)}</div>
+    <div class="tab-panel" data-panel="binary">${renderPanel(lifecycle.binary, true)}</div>
   </div>`;
 }
 
